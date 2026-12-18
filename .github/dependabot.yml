@@ -12,8 +12,7 @@ updates:
       interval: monthly
     open-pull-requests-limit: 5
     ignore:
-      # AGP and the Gradle wrapper must move together with a verified JDK/SDK migration.
+      # AGP and the Gradle wrapper are a coupled toolchain: upgrade them in a reviewed PR,
+      # never as independent automated minor/major bumps.
       - dependency-name: 'com.android.application'
-        update-types: ['version-update:semver-major']
       - dependency-name: 'gradle-wrapper'
-        update-types: ['version-update:semver-major']

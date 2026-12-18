@@ -19,7 +19,7 @@
 - 格式化 Java 源码；不改变切换档位、Root 命令集合或字体写入逻辑。
 - 新增 `Android CI`（构建、测试、lint、debug APK 与报告）、`Release signed APK`（四 Secrets 签名发布）、Dependabot、PR/issue 模板。
 - 首次远端 CI 暴露 `setup-android@v3` 已无法安装 `tools`；升级到 `setup-android@v4` 并更新主要 actions 后，`Android CI` 在 GitHub 通过：7 个 JVM 测试成功、lint 0 error / 7 warning，debug APK artifact 与 SHA-256 已核对。
-- Dependabot 忽略 AGP 与 Gradle Wrapper 的自动跨大版本升级，避免破坏 JDK 17 / SDK 35 构建组合；发布工作流尚未实际执行，真实签名 Secrets 仍待所有者配置。
+- Dependabot 忽略 AGP 与 Gradle Wrapper 的自动升级（二者是联动工具链，需成组人工迁移），避免破坏 JDK 17 / SDK 35 构建组合；发布工作流尚未实际执行，真实签名 Secrets 仍待所有者配置。
 - 新增跨 AI 入口（`AGENTS.md` 为规则源，各工具短入口）、交接/路线图/验证/发布/来源文档与签名环境变量支持。
 - 项目所有者选定 MIT 源码许可证，新增 `LICENSE`。
 - 没有新发布 APK；原 1.1 测试包未重写。真机未在本轮测试。
