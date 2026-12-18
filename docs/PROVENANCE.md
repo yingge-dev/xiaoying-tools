@@ -1,0 +1,41 @@
+# 来源、快照与证据
+
+## 原始交接材料
+
+用户于 2026-12-19 提供：
+
+| 材料 | 文件名（用户下载目录） | SHA-256 |
+| --- | --- | --- |
+| 已构建 APK | `小颖工具-1.1.apk` | `33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1` |
+| 源码与 AI 交接 zip | `小颖工具-源码与AI交接(5).zip` | `559b3a5b83bbccb24e1948aa4819cdc80d899011ae50839a0393beadcebf3734` |
+
+zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；没有 `.git` 历史。zip 内 `artifacts/XiaoyingTools-1.1-local-test.apk` 与用户单独提供的 APK 字节完全一致。本仓库以该 zip 的源码与交接资料为初始快照，保留了根目录结构和 `artifacts/` 原包。
+
+原始材料**没有**提供：
+
+- 原 APK 的签名私钥或密码；
+- Git 历史、issue、PR；
+- 用户字体、主题文件、应用数据；
+- 完整实机验收记录（仅有 `refresh-range-evidence.txt` 的引擎探针输出等文字）。
+
+## 初始快照之后的仓库整理
+
+- 新增标准 Gradle Wrapper（8.9，带发行包 SHA-256）、Android 构建验证、JUnit 4 测试、lint 常量修复。
+- 用 Google Java Format 1.28.0 对 7 个 Java 文件做纯格式化；不改变算法、命令和资源。5 个数字常量替换为等值 Android 符号常量（`Typeface.NORMAL`、`LinearLayout.VERTICAL/HORIZONTAL`、`PackageManager.PERMISSION_GRANTED`）。
+- 补齐 CI、签名 Release 工作流、Dependabot、PR/issue 模板、跨 AI 入口、交接/路线图/测试/发布文档。
+- 没有修改原测试 APK、原探针输出 `refresh-range-evidence.txt`、应用图标、布局逻辑、刷新率切换算法或字体写入事务。
+
+## 证据等级
+
+| 证据 | 位置 | 能证明 | 不能证明 |
+| --- | --- | --- | --- |
+| 本轮文件/哈希/签名检查 | `docs/HANDOFF.md` A 节 | 两份 APK 一致、原包/新 debug 包证书不同、zip 无密钥 | 任何刷新率/字体实际行为 |
+| 本轮标准 Gradle 构建、7 个 JVM 测试、lint | `docs/HANDOFF.md` A 节；CI 日志 | 源码能编译、纯解析逻辑通过、静态检查无 error | 真机服务、UI、Root、字体 |
+| 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
+| 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
+
+## 隐私与安全
+
+仓库不包含原测试签名私钥、token、密码、用户私有数据、用户主题字体、下载字体或反编译系统包。GitHub 发布签名用的密钥由项目所有者另行在仓库外生成和保管，只存为 GitHub Encrypted Secrets。
+
+删除或重命名历史文件前，先确认没有文档/issue/Release 引用；`artifacts/SHA256SUMS` 中的旧文件名可保留，以便核验原始测试包。

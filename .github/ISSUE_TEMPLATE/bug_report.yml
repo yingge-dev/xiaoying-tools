@@ -1,0 +1,42 @@
+name: 问题反馈 / Bug report
+description: 报告可复现的问题或记录一次未通过的实机验收
+title: '[Bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿上传签名密钥、token、应用私有数据或完整字体文件。没有实机证据时，请区分“观察到”与“推测”。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题是什么
+      description: 说明期望行为与实际行为。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本与安装包来源
+      placeholder: 例如 v1.1 local-test / Actions 构建 / 自建 release；附 SHA-256
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 手机与系统
+      placeholder: 小米 M332BF，Android 17 / API 37，HyperOS 版本，Root 管理器
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 写清页面、所选档位/字体和操作顺序。涉及刷新率时，区分 Settings、framework 与 SurfaceFlinger 读数。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 日志或证据
+      description: 贴相关命令输出、截图说明或错误信息；请先移除个人数据。

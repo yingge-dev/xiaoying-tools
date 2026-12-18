@@ -1,0 +1,31 @@
+name: 功能建议 / Feature request
+description: 提一个可验收的小改动，或申请适配新设备
+title: '[Feature] '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题
+      description: 描述使用场景，而不只写实现方式。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的行为与验收方式
+      description: 如何判断功能已完成？哪些现有行为必须保持不变？
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 目标设备（设备适配类请求必填）
+      placeholder: 型号 / Android / HyperOS / SF 模式信息；不要附签名密钥或个人数据
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 影响范围
+      options:
+        - label: 涉及 Root、刷新率或主题字体（需要实机验收与恢复方案）
+        - label: 可仅通过 Android/JVM 测试与界面检查验证

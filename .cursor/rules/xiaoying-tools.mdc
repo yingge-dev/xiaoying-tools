@@ -1,0 +1,6 @@
+---
+description: Xiaoying Tools shared AI development rules
+alwaysApply: true
+---
+
+The canonical project rules for every coding assistant are in [`AGENTS.md`](../../AGENTS.md). Read that file first and follow its required reading order, safety constraints and verification gates. This rule only points to the shared source of truth.

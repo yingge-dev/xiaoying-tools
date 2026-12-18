@@ -1,0 +1,20 @@
+Detected {60=0, 120=3, 144=2, 165=1}
+before com.miui.home 60..120 60 60 Hz  ·  固定策略
+swipe 120 120 Hz  ·  固定策略
+idle 60 60 Hz  ·  固定策略
+before com.miui.home 60..144 60 60 Hz  ·  固定策略
+swipe 144 144 Hz  ·  固定策略
+idle 60 60 Hz  ·  固定策略
+before com.miui.home 60..165 60 60 Hz  ·  固定策略
+swipe 165 165 Hz  ·  固定策略
+idle 60 60 Hz  ·  固定策略
+before com.miui.home 120..144 120 120 Hz  ·  固定策略
+swipe 144 144 Hz  ·  固定策略
+idle 120 120 Hz  ·  固定策略
+before com.miui.home 120..165 120 120 Hz  ·  固定策略
+swipe 165 165 Hz  ·  固定策略
+idle 120 120 Hz  ·  固定策略
+before com.miui.home 144..165 144 144 Hz  ·  固定策略
+swipe 165 165 Hz  ·  固定策略
+idle 144 144 Hz  ·  固定策略
+已转灵活调度，完整复原请重启手机

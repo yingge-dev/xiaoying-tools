@@ -1,0 +1,23 @@
+# 更新记录
+
+本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
+
+## 1.1 — 初始交接快照
+
+- 交付仅适配 Xiaomi M332BF / Android 17 的 Root 刷新率与 HyperOS 主题字体工具。
+- 刷新率页：60 / 120 / 144 / 165 Hz 固定档，六组动态上下限；APK 前台服务按最近交互时间调度，约 2.2 秒无操作回落。
+- 应用例外：已识别游戏与手动选择的额外例外暂停强制切档，退出恢复；锁屏、省电、严重热状态暂停。
+- 字体页：TTF/OTF/TTC 首字面导入、本地字体库、预览和局部中英文字形抽查；Noto Sans SC / Noto Serif SC 下载及固定 SHA-256 校验；首次备份、替换、恢复。
+- 修复 1.0 字体临时文件前缀 `xy` 过短导致的 `Prefix string too short`，改为 `xyfont-`。
+- 保留 `artifacts/XiaoyingTools-1.1-local-test.apk` 原测试包；其签名私钥未提供。
+- 已知：前台服务全链路、真实字体替换/恢复等仍待验收；停止调度可能残留 SF 调试标记，完整恢复可能需要重启手机。
+
+## 未发布 — 仓库整理
+
+- 引入标准 Gradle 8.9 Wrapper、JDK 17 / Android SDK 35 / AGP 8.7.3 的本地可复现构建。
+- 新增 7 个纯 JVM 解析/字符串辅助测试；修复 lint 的 5 个 `WrongConstant`（不改变运行时值）。
+- 格式化 Java 源码；不改变切换档位、Root 命令集合或字体写入逻辑。
+- 新增 `Android CI`（构建、测试、lint、debug APK 与报告）、`Release signed APK`（四 Secrets 签名发布）、Dependabot、PR/issue 模板。
+- 新增跨 AI 入口（`AGENTS.md` 为规则源，各工具短入口）、交接/路线图/验证/发布/来源文档与签名环境变量支持。
+- 项目所有者选定 MIT 源码许可证，新增 `LICENSE`。
+- 没有新发布 APK；原 1.1 测试包未重写。真机未在本轮测试。

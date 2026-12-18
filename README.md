@@ -1,0 +1,105 @@
+# 小颖工具 / Xiaoying Tools
+
+[![Android CI](https://github.com/yingge-dev/xiaoying-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yingge-dev/xiaoying-tools/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
+
+面向 Xiaomi M332BF（Android 17 / HyperOS）的 Root 工具：切换屏幕刷新率、按交互自动调度，以及备份、替换和恢复系统主题字体。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「字体」两个独立页面。
+
+> [!IMPORTANT]
+> 当前快照为 **1.1（versionCode 2）**，是限定机型的测试版，不是通用刷新率或字体工具。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
+
+## 当前状态
+
+| 范围 | 已知状态 |
+| --- | --- |
+| 源码与构建 | 标准 Gradle Wrapper 构建、7 个纯 JVM 单元测试与 Android lint 已在 2026-12-19 的仓库整理中本地通过；首次 GitHub Actions 结果以仓库 Actions 页为准。 |
+| 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
+| 前台服务 | 最终 APK 的长时间运行、快速切档、停止后再开、游戏例外、锁屏/省电/温控暂停、进程被杀等仍需完整实机验收。 |
+| 字体 | 1.1 源码修复了临时文件前缀过短的问题，并固定在线字体 SHA-256；下载→保存→预览→应用→恢复全链路仍需复测，特别是真实替换和恢复。 |
+| 恢复 | SurfaceFlinger 的 `DebugEnhance` 标记可能残留；“停止”不保证等于恢复出厂策略，彻底恢复可能需手动重启。 |
+
+完整证据分层与已知风险见 [`docs/HANDOFF.md`](docs/HANDOFF.md)，待办见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+
+## 功能
+
+- 固定 60、120、144、165 Hz。
+- 动态组合：60–120、60–144、60–165、120–144、120–165、144–165 Hz。
+- APK 前台服务按交互时间切换（约 2.2 秒无操作回落），支持已识别游戏及用户手动添加的应用例外。
+- 锁屏、省电、严重热状态和前台例外时暂停强制切档；通知栏提供“停止调度”。
+- 导入 TTF / OTF / TTC 首字面、本地字体库、字形抽查预览。
+- 在线下载 Noto Sans SC / Noto Serif SC，并校验固定 SHA-256。
+- 备份 HyperOS 既有主题字体，替换和恢复；首次备份不会被后续应用覆盖。
+- 中文双页 Dock、玻璃视觉卡片、按钮回弹与短暂流光反馈。
+
+动态模式是 **APK 服务主动调度**，不是更改面板的 LTPO 硬件能力；没有 Magisk 模块或外置常驻脚本。界面是渐变与半透明绘制的玻璃效果，尚未实现真实背景模糊。
+
+## 安装包与签名
+
+- [`artifacts/XiaoyingTools-1.1-local-test.apk`](artifacts/XiaoyingTools-1.1-local-test.apk) 是上一轮留下的本机测试原包，未在本轮重写。SHA-256：`33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；可用 [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS) 核验。
+- 原测试包使用一枚临时本机证书（`CN=Xiaoying Local Test`），**对应私钥没有随交接提供**。CI 的 debug APK 和 Git 标签触发的正式 release APK 会使用不同证书，不能覆盖安装原测试包。
+- 若要从原测试包切到其他签名版本：先**恢复已更换的主题字体**，保存需要的文件，再卸载旧测试包并全新安装。debug APK 只用于测试；长期更新必须使用固定的 release 签名，见 [`docs/RELEASING.md`](docs/RELEASING.md)。
+
+## 用任意 AI 继续开发
+
+先让 AI 阅读 [`AGENTS.md`](AGENTS.md)、[`docs/HANDOFF.md`](docs/HANDOFF.md)、[`docs/ROADMAP.md`](docs/ROADMAP.md) 和 [`docs/TESTING.md`](docs/TESTING.md)。这些入口已覆盖常见工具：
+
+| 工具 | 自动/首先读取的入口 |
+| --- | --- |
+| DeepSeek Harness、Codex 等 | [`AGENTS.md`](AGENTS.md) |
+| Claude Code | [`CLAUDE.md`](CLAUDE.md) → `AGENTS.md` |
+| Gemini CLI | [`GEMINI.md`](GEMINI.md) → `AGENTS.md` |
+| GitHub Copilot | [`.github/copilot-instructions.md`](.github/copilot-instructions.md) → `AGENTS.md` |
+| Cursor | [`.cursor/rules/xiaoying-tools.mdc`](.cursor/rules/xiaoying-tools.mdc) → `AGENTS.md` |
+
+可以直接把下面这段发给新的 AI（也可以换掉最后一句，指定一个任务）：
+
+```text
+请接手维护「小颖工具」。先完整阅读 AGENTS.md、README.md、docs/HANDOFF.md、docs/ROADMAP.md 和 docs/TESTING.md，再检查 git status 与最近提交。请先概述：当前哪些已实测、哪些未验收、下一步最值得做什么；然后从 docs/ROADMAP.md 选一个小任务完成。不要自动修改真实手机的刷新率、Root 或主题字体，也不要把构建成功当作实机验证成功。完成后运行文档规定的测试并如实汇报。
+```
+
+[`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) 提供更完整的提示词、工作循环和交接模板。人类贡献者请读 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+
+## 本地构建
+
+需要 JDK 17、Android SDK 35。仓库自带 Gradle 8.9 Wrapper，无需预装 Gradle；依赖版本和 SHA-256 已固定。
+
+```sh
+# Linux / macOS（确保 JAVA_HOME、ANDROID_HOME 指向 JDK 17 与 Android SDK）
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+```
+
+```powershell
+# Windows PowerShell
+.\gradlew.bat --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+```
+
+产物为 `app/build/outputs/apk/debug/app-debug.apk`。GitHub Actions 的 `Android CI` 会运行同一条验证命令，并上传 14 天有效的 debug APK、校验和、测试与 lint 报告。
+
+> **Windows 中文路径提示**：项目已启用 `android.overridePathCheck=true`，可在中文路径下编译和 lint；但本机实测中，测试工作进程从中文路径加载测试类会报 `ClassNotFoundException`。请在纯 ASCII 路径（或指向同一目录的 ASCII junction）中运行单元测试，详见 [`docs/BUILD.md`](docs/BUILD.md)。
+
+环境、常见问题、签名构建见 [`docs/BUILD.md`](docs/BUILD.md)；真机验收步骤见 [`docs/TESTING.md`](docs/TESTING.md)。
+
+## 项目结构
+
+| 路径 | 作用 |
+| --- | --- |
+| [`app/src/main/java/cn/xiaoying/tools/MainActivity.java`](app/src/main/java/cn/xiaoying/tools/MainActivity.java) | 双页界面、档位选择、例外、下载与字体预览 |
+| [`app/src/main/java/cn/xiaoying/tools/RateService.java`](app/src/main/java/cn/xiaoying/tools/RateService.java) | 前台服务、单线程调度、暂停/恢复和通知 |
+| [`app/src/main/java/cn/xiaoying/tools/Engine.java`](app/src/main/java/cn/xiaoying/tools/Engine.java) | Root shell、SurfaceFlinger 模式解析、切档、核验与释放 |
+| [`app/src/main/java/cn/xiaoying/tools/Fonts.java`](app/src/main/java/cn/xiaoying/tools/Fonts.java) | 字体校验、本地保存、备份、替换与恢复 |
+| [`app/src/main/java/cn/xiaoying/tools/Root.java`](app/src/main/java/cn/xiaoying/tools/Root.java) | 一次性 Root 命令与超时 |
+| [`app/src/main/java/cn/xiaoying/tools/Glass.java`](app/src/main/java/cn/xiaoying/tools/Glass.java) | 渐变、卡片、按钮回弹和流光绘制 |
+| [`app/src/test/java/cn/xiaoying/tools/CoreLogicTest.java`](app/src/test/java/cn/xiaoying/tools/CoreLogicTest.java) | 纯 JVM 的解析、策略识别、引用和键名测试 |
+| [`tools/device-tests/Probe.java`](tools/device-tests/Probe.java) | 历史的主动实机探针，不在 APK 内，不是单元测试 |
+| [`docs/`](docs/) | 交接、路线图、构建、测试、发布、来源与证据 |
+| [`artifacts/`](artifacts/) | 1.1 本机测试原包及 SHA-256 |
+
+## 发布与版本
+
+- 推送 `main` 或 PR 时运行 `Android CI`，只产出临时 debug 包。
+- 推送形如 `v1.2` 的标签（必须等于 `v` + `versionName`）会运行 `Release signed APK`，在四个仓库 Secrets 配置齐全时构建、验签并创建 GitHub Release。
+- 签名密钥不进仓库。密钥生成、备份、GitHub Secrets、版本号和回滚步骤见 [`docs/RELEASING.md`](docs/RELEASING.md)。
+
+## 许可证与资料
+
+项目源码采用 [MIT License](LICENSE)，Copyright (c) 2026 yingge-dev。第三方参考资料、字体来源及其自身许可证见 [`docs/SOURCES.md`](docs/SOURCES.md)；Google Fonts 字体在用户下载时从上游获取，不包含在本仓库的 MIT 授权范围内。仓库不含字体二进制、签名私钥、用户字体、私有应用数据或反编译系统包。
