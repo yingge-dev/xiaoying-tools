@@ -57,7 +57,7 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
 - `testDebugUnitTest`：运行 JVM 测试（当前 7 个，只测纯解析/字符串辅助逻辑）。
 - `assembleDebug`：生成 `app/build/outputs/apk/debug/app-debug.apk`。
-- `lintDebug`：Android lint；当前要求 0 error。6 条非阻断 warning 见下。
+- `lintDebug`：Android lint；当前要求 0 error。非阻断 warning 见下（本地 6 条，GitHub 上 7 条）。
 
 清理后重建：
 
@@ -88,12 +88,14 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
 ## 当前 lint 状态
 
-2026-12-19 本地整理时，已把 5 个 `WrongConstant` 改为符号常量，`lintDebug` 通过，剩余 6 个 warning：
+2026-12-19 本地整理时，已把 5 个 `WrongConstant` 改为符号常量，`lintDebug` 通过，本地剩余 6 个 warning：
 
 - `DataExtractionRules`：`allowBackup="false"` 在 Android 12+ 的补充规则。
 - 3 个 `DrawAllocation`：`Glass.Button.onDraw` 的渐变/数组和 `Glass.Wave.onDraw` 的渐变。
 - `ViewConstructor`：自绘 `Glass.Button` 只有 `(Context, String, int)` 构造器。
 - `ClickableViewAccessibility`：`Glass.Button` 覆盖 `onTouchEvent` 但未实现/调用 `performClick()`。
+
+GitHub Actions 的 Ubuntu runner 使用更新的 Android SDK 仓库，还会多报 1 条 `OldTargetApi`（`targetSdk 35` 已非当前最新）；所以 2026-12-19 远端 `lintDebug` 是 **0 errors / 7 warnings**，仍通过。升级 targetSdk 涉及行为回归，应按路线图单独评估，不要为了消除 warning 直接改。
 
 这些警告不阻断当前构建；如需处理，按 [`ROADMAP.md`](ROADMAP.md) 的 XY-13 做并人工确认按钮行为。不要简单全局关闭 lint。
 

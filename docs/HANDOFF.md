@@ -2,6 +2,8 @@
 
 > **交接快照**：应用 `1.1` / `versionCode 2`；仓库整理日期 2026-12-19。
 >
+> 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
+>
 > 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)。
 
 ## 一分钟结论
@@ -9,7 +11,7 @@
 - 这是一个原生 Java 的 Root Android 工具，只为 Xiaomi M332BF / Android 17（API 37）写死了刷新率适配；`minSdk 31` 只表示可以安装，不表示别的手机可用。
 - 刷新率引擎的六组历史探针结果在 [`refresh-range-evidence.txt`](refresh-range-evidence.txt)。它证明了当时的引擎切档，不等于所有前台服务路径已验收。
 - 字体功能已修复 1.0 的临时文件前缀问题；1.1 的下载、预览、真实替换和恢复尚未完成全链路实机验收。不要覆盖用户现有字体做无关测试。
-- 标准 Gradle 工程、Gradle Wrapper、本地单元测试、lint 和 GitHub Actions 已补齐。本轮本地构建和纯 JVM 测试通过；这不验证刷新率、Root 或字体的真实行为。
+- 标准 Gradle 工程、Gradle Wrapper、本地单元测试、lint 和 GitHub Actions 已补齐。本地与远端 `Android CI` 均通过；这不验证刷新率、Root 或字体的真实行为。
 - 原 1.1 本机测试包的签名私钥未提供；CI debug 包和未来 release 包都不能覆盖安装它。详见 [`RELEASING.md`](RELEASING.md)。
 
 ## 用户确认的需求
@@ -68,10 +70,11 @@
 - 新增的测试只验证 `Engine.measured/forced/describe` 的解析、策略查询串保留 4 个空格、`RateService.key` 和 `Root.quote`，**没有连接手机**。
 - 构建产物 `app-debug.apk` 元数据为 `cn.xiaoying.tools`、`versionCode=2`、`versionName=1.1`、`minSdk=31`、`targetSdk=35`；是本机 Gradle 生成的 debug 签名包（v2；证书 `CN=Android Debug`，SHA-256 `e8ad32372dab8e53020773b46c2d397003ca3fdefd4e68b57348b9e7e13a710c`），**没有安装到手机**。
 - Release 签名配置已用仓库外的一次性测试密钥实际跑通：`clean :app:assembleRelease` 成功，`apksigner verify` 通过，证书 `CN=Xiaoying Release Test Only`（SHA-256 `1168d43b367bc7163eabeff879913fdd05fdb7d86281b89f0351dd35c6b79322`）。这是测试用临时密钥，**不是项目发布密钥，也未用于任何 Release**；未配置变量时未签名包可正常生成。
+- **远端 GitHub Actions 已通过**：公开仓库 `yingge-dev/xiaoying-tools`，`main` 提交 `97ed2b9` 的 [Android CI run 50413330048](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50413330048) 成功。下载的 `XiaoyingTools-97ed2b9-debug.apk` SHA-256 为 `0dd3669ddd5c118f4736527fe5c17bf7a2f49d2ad330a06795fae189517f3fa5`，与 `SHA256SUMS.txt` 一致；产物报告 7 个 JVM 测试全通过、lint 0 error / 7 warning（多出的 `OldTargetApi` 是 runner 的 SDK 仓库更新所致）。下载的 CI APK 是 v2 debug 签名（`CN=Android Debug`，每次 runner 证书不同），**未安装到手机**。首次 run 50412301085 因 `android-actions/setup-android@v3` 调用已不存在的 `sdkmanager tools` 失败；改用 `@v4` 并更新 checkout/setup-java/upload-artifact/gradle-actions 的主版本后稳定通过。AGP 9.5.3 / Gradle Wrapper 9.9.4 的 Dependabot 大版本 PR 已关闭并配置忽略，需另行迁移验证。Release 工作流未在 Actions 上实际执行，签名 Secrets 未配置。
 - 原历史 APK 仍通过 `apksigner verify`；它是 v3 签名，证书 `CN=Xiaoying Local Test`，SHA-256 `4d538ed969b078c874c7e4b77046334d4dcd25de6d6face4a846a0b471dd3c3f`。它和本次 debug 包签名不同，不能覆盖更新。
 - 源码做了 Google Java Format 2.0 不能运行（需更新 JDK），改用 1.28.0 纯格式化；修复 5 个 lint `WrongConstant`：`Typeface.NORMAL`、`LinearLayout.VERTICAL/HORIZONTAL`、`PackageManager.PERMISSION_GRANTED`，值与原先数字一致。没有改刷新率/字体逻辑。格式化只重排空白与长字符串拼接，单元测试里已断言策略查询串。
 - 所有者确认公开仓库并选择 MIT 源码许可证（`Copyright (c) 2026 yingge-dev`）；第三方参考资料和 Google Fonts 字体仍按其本身许可说明，见 `SOURCES.md`。
-- Android 测试工作进程在含中文的 Windows 路径下 `ClassNotFoundException`；经 ASCII junction 运行同一目录后测试通过。`gradle.properties` 的 `android.overridePathCheck=true` 让 assemble/lint 在中文路径也跑通，但不要把它理解成测试问题已消失。
+- Android 测试工作进程在含中文的 Windows 路径下 `ClassNotFoundException`；经 ASCII junction 运行同一目录后测试通过。`gradle.properties` 的 `android.overridePathCheck=true` 让 assemble/lint 在中文路径也跑通，但不要把它理解成测试问题已消失。本地 lint 6 个 warning；GitHub 上多一个 `OldTargetApi`，共 7 个。
 
 ### B. 上轮交接的实机证据（原始记录，本轮未重跑）
 

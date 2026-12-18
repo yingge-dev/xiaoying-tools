@@ -87,7 +87,9 @@ jobs:
         run: |
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
-          apksigner verify --verbose --print-certs "$apk"
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk"
           mkdir -p dist
           cp "$apk" "dist/XiaoyingTools-${VERSION_NAME}.apk"
           (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)

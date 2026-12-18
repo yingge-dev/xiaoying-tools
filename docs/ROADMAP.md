@@ -33,8 +33,8 @@
 
 ### XY-05 验证 CI 与发布工作流本身
 
-- **现状**：本地 Wrapper 构建/测试/lint 通过；远端工作流是新加的。
-- **验收**：首次 push 后 `Android CI` 成功并下载 artifact 核对校验和；对 release 工作流做一次 dry-run 或真实标签验证。若 `sdkmanager`、`wrapper-validation` 或 action 版本有问题，在单独 PR 修复并记录。
+- **现状（2026-12-19）**：`Android CI` 已在 `main` 通过（run 50413330048）；7 个 JVM 测试通过、lint 0 error / 7 warning，已下载 debug artifact 核对 SHA-256。首次远端运行在 `setup-android@v3` 的 `sdkmanager tools` 失败，已合并 v4 修复并更新主要 actions 版本。发布工作流只做了本地签名构建验证，尚未在 Actions 上实际执行。
+- **剩余验收**：配置所有者签名 Secrets 后，对 `Release signed APK` 做一次真实（或临时私有仓库的）端到端运行，核对签名、APK 哈希、Release 资产和标签。不要把此次 CI 通过外推为 release 工作流已跑通。
 
 ## P1：正确性与可维护性
 
@@ -77,7 +77,7 @@
 
 ### XY-13 处理非阻断 lint 警告与无障碍
 
-- **现状**：6 个 warning：`DataExtractionRules`、3 个绘制期间分配对象（`DrawAllocation`）、自定义 `ViewConstructor`、`Button.onTouchEvent` 未实现/调用 `performClick`（`ClickableViewAccessibility`）。
+- **现状**：本地 6 个 warning：`DataExtractionRules`、3 个绘制期间分配对象（`DrawAllocation`）、自定义 `ViewConstructor`、`Button.onTouchEvent` 未实现/调用 `performClick`（`ClickableViewAccessibility`）。CI 因 SDK 仓库更新多 1 个 `OldTargetApi`（targetSdk 35）；更新 targetSdk 要单独做回归，不应为了清零警告顺手改。
 - **验收**：逐项处理或有理由抑制；确保回弹/流光仍正常。`performClick` 可改善无障碍，但改按钮触控后需人工 UI 验证。不要用全局关闭 lint 代替。
 
 ### XY-14 固定在线字体到明确上游提交并完善许可说明

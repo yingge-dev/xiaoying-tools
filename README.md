@@ -12,7 +12,7 @@
 
 | 范围 | 已知状态 |
 | --- | --- |
-| 源码与构建 | 标准 Gradle Wrapper 构建、7 个纯 JVM 单元测试与 Android lint 已在 2026-12-19 的仓库整理中本地通过；首次 GitHub Actions 结果以仓库 Actions 页为准。 |
+| 源码与构建 | 标准 Gradle Wrapper 构建、7 个纯 JVM 单元测试与 Android lint 已在本地和 GitHub Actions 通过（2026-12-19，[CI 运行 50413330048](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50413330048)）；已下载 CI 产物并核对 SHA-256。 |
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
 | 前台服务 | 最终 APK 的长时间运行、快速切档、停止后再开、游戏例外、锁屏/省电/温控暂停、进程被杀等仍需完整实机验收。 |
 | 字体 | 1.1 源码修复了临时文件前缀过短的问题，并固定在线字体 SHA-256；下载→保存→预览→应用→恢复全链路仍需复测，特别是真实替换和恢复。 |

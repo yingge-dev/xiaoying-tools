@@ -34,6 +34,13 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 | 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
 | 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
 
+## 公开仓库与远端验证
+
+- 仓库：<https://github.com/yingge-dev/xiaoying-tools>（public）。
+- 首次远端 `Android CI` run 50412301085 失败于旧版 `setup-android@v3` 的 SDK 安装步骤，不是 Java 编译或测试失败；升级到 `setup-android@v4` 后，run 50412640346 通过。更新主要 actions 版本后，run 50413330048 在提交 `97ed2b9` 通过。
+- 远端 run 50413330048 的 debug APK artifact 下载后 SHA-256 与随附 `SHA256SUMS.txt` 一致（`0dd3669ddd5c118f4736527fe5c17bf7a2f49d2ad330a06795fae189517f3fa5`），7 个 JVM 测试通过，lint 0 error / 7 warning。该验证仍不包含真机行为或 Release 签名工作流。
+- 原 `setup-android@v3` 失败详情、修复 PR 和后续运行可在仓库 Actions/PR 历史中复查。历史失败不作为当前状态。
+
 ## 隐私与安全
 
 仓库不包含原测试签名私钥、token、密码、用户私有数据、用户主题字体、下载字体或反编译系统包。GitHub 发布签名用的密钥由项目所有者另行在仓库外生成和保管，只存为 GitHub Encrypted Secrets。
