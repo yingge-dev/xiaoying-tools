@@ -27,13 +27,13 @@
 
 ### XY-04 完成 release 签名与首个正式包（2026-12-19 技术发布完成）
 
-- **现状**：已发布 [v1.1.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)（`versionCode=3`）；1.2.0 使用同一正式密钥，4 个 Secrets 已配置，正式密钥在仓库外。Release 工作流、下载 APK 的 SHA-256/版本/签名指纹在 v1.1.1 上已核对一致（1.2.0 发布后按同一清单复核）。
+- **现状**：已发布 [v1.2.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.0)（`versionCode=4`）；与 v1.1.1 使用同一正式密钥，4 个 Secrets 已配置，正式密钥在仓库外。Release 工作流 run 50419834064 成功，下载 APK 的 SHA-256/版本/签名指纹已复核一致。
 - **涉及**：`docs/RELEASING.md`、`app/build.gradle.kts`、GitHub Secrets。
 - **仍需所有者**：把本机仓库外的签名备份（`.p12`、密码、证书说明）立即另行复制到密码管理器/离线介质。**不要**提交到 Git、网盘公开链接、issue 或聊天。后续版本必须沿用同一密钥并递增 `versionCode`；从旧 1.1 测试包切换需先恢复字体、再卸载重装。
 
 ### XY-05 验证 CI 与发布工作流本身（已完成）
 
-- **结果（2026-12-19）**：`Android CI` run 50415879126 在标签提交 `a3ffcc4` 上通过；`Release signed APK` run 50416069708 全步骤成功（校验版本与 Secrets、解码 keystore、签名构建、`apksigner verify`、上传 APK/校验和、创建 Release）。Release 下载件的版本、哈希、证书指纹与本地正式签名一致。
+- **结果（2026-12-19）**：`Android CI` 与 `Release signed APK` 已在 v1.1.1（run 50416069708）和 v1.2.0（CI 50419631491、Release 50419834064）上完整通过；下载件的版本、哈希与证书指纹均与正式签名一致。1.2.0 还完成了 M332BF 的固定档持久/恢复真机验证（见证据文档）。
 - **历史修复**：首次远端 CI（run 50412301085）因 `setup-android@v3` 的 `sdkmanager tools` 失败，升级 `@v4` 并更新主要 actions 后通过。后续继续遵守“每次发布保留 Actions URL、APK 哈希、证书指纹和真机证据”的要求。
 
 ## P1：正确性与可维护性

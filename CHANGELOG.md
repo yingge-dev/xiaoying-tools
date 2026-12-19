@@ -4,6 +4,7 @@
 
 ## 1.2.0 — 刷新率持久保持与自动适配（2026-12-19）
 
+- **正式发布：** [小颖工具 v1.2.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.0)（`versionName=1.2.0`、`versionCode=4`）。[Release 工作流 run 50419834064](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50419834064) 成功；`XiaoyingTools-1.2.0.apk` SHA-256 为 `523e63eb32fdb8e006dfde6d727455f88a121dc574a7e31db42445c60852e267`，与 Release 的 `SHA256SUMS.txt` 一致，`apksigner` v2 通过、证书指纹为 `5b68…`；从 v1.1.1 可直接升级。
 - 修复固定刷新率在锁屏/息屏再亮屏后被恢复成系统默认的问题：锁屏、省电模式、SEVERE 热状态不再让服务自动取消或释放固定档位；系统改档后会自动重新锁定。
 - 修复息屏时厂商显示 activeMode 暂时降低被误判为失败的竞态；固定 policy 仍为 165 Hz 时不再错误释放。亮屏后约 100 ms 级采样即恢复 active=165 / policy=165（M332BF 实测）。
 - 选中档位保存到 `SharedPreferences`（`activeLow` / `activeHigh`）；停止并释放会清除选择；应用被回收后重新打开会自动恢复已选档位。`START_STICKY` 仅作系统愿意重启时的兜底，MIUI 强杀后不保证自动复活。

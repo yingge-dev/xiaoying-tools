@@ -4,6 +4,8 @@
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
+> 当前正式发布：[小颖工具 v1.2.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.0)
+>
 > 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。
 
 ## 一分钟结论
@@ -66,7 +68,7 @@
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。要点：
 
-- **候选 Release 构建**：`versionName=1.2.0`、`versionCode=4`，正式 release key 签名；候选 APK SHA-256 `6ee0402f00645ddf613a1b5ae68fb00cc3f45d318bbb57f68352a4bd1d9db736`（发布标签会重新构建，Release 资产哈希另见发布页/`RELEASING.md`）。本地 `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug :app:assembleRelease` 通过；16 个 JVM 测试（`CoreLogicTest` 13、`RefreshOptionsTest` 3）0 失败，lint 0 error / 6 既有 warning。
+- **正式发布与构建**：`versionName=1.2.0`、`versionCode=4`，提交 `e6ac42b` 的 tag `v1.2.0`；[Android CI run 50419631491](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50419631491) 与 [Release signed APK run 50419834064](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50419834064) 成功。GitHub Release 下载的 `XiaoyingTools-1.2.0.apk`（72,044 字节）SHA-256 `523e63eb32fdb8e006dfde6d727455f88a121dc574a7e31db42445c60852e267` 与 `SHA256SUMS.txt` 一致；`aapt2` 读到 versionCode 4 / versionName 1.2.0，`apksigner` v2 通过且证书指纹为 `5b68…`。本地验证用的构建哈希为 `6ee0402f00645ddf613a1b5ae68fb00cc3f45d318bbb57f68352a4bd1d9db736`（同一源码、同一正式密钥；构建元数据不同所以非同一文件）。本机已用 root 将正式 Release APK 覆盖安装到手机上，仍是 active/policy 165/165。本地 `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug :app:assembleRelease` 通过；16 个 JVM 测试（`CoreLogicTest` 13、`RefreshOptionsTest` 3）0 失败，lint 0 error / 6 既有 warning。
 - **旧→新安装**：旧 1.1（versionCode 2，旧 test 证书）先备份 44,195,840 字节 app data 到仓库外，再卸载、装新签名 1.2.0，恢复字体库与 `xPrefs.xml`、修正新 UID 属主。MIUI USB 安装报 `INSTALL_FAILED_USER_RESTRICTED`，通过 Root `pm install -r` 成功。
 - **Root 迁移**：卸载重装后 UID 从 10279 变 10315，KernelSU 旧授权不继承，服务报 `Cannot run program "su": error=13` 并重试；所有者在 Root 管理器重新授权后，重开 App 即恢复 165/165。
 - **UI**：自动检测到固定 60/120/144/165 与六组动态组合；顶部 `Android / 1.2.0`；底部卡片“刷新率说明”；点击固定 165 后 `activeLow=activeHigh=165` 写入。
@@ -103,13 +105,12 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.2.0（versionCode 4，正式签名候选）；当前启用了固定 165 Hz，`activeLow=activeHigh=165`，前台服务运行，SurfaceFlinger active/policy=165/165。测试后已恢复 Battery Saver OFF、Thermal Status 0、充电模拟 reset；屏幕已解锁。
+- 手机已安装 `cn.xiaoying.tools` 1.2.0（versionCode 4，GitHub Release 的正式签名 APK，通过 root `pm install -r` 覆盖候选测试包，数据与 UID 保持）；当前启用了固定 165 Hz，`activeLow=activeHigh=165`，前台服务运行，SurfaceFlinger active/policy=165/165。测试后已恢复 Battery Saver OFF、Thermal Status 0、充电模拟 reset；屏幕已解锁。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。
 - 工作目录 `E:\deepseek\小颖工具` 的 Git 本地配置含 `http.curloptResolve` 以绕过本网络到 github.com 的 DNS 不通；若 IP 变化，用 `git -c http.curloptResolve=github.com:443:<可用IP> ...`。
 
 ## 建议下一步
 
-1. 更新/合并本文件后再跑全门禁；提交并推送 v1.2.0，等 Android CI，再做 `v1.2.0` 标签的 Release workflow；下载 Release 资产核对签名仍为 `5b68…`。
-2. 在其他系统/手机上按 `TESTING.md` 只读采集并反馈模式 dump；如果 OEM 不保留 1035/1036，再评估标准 `cmd display`/Settings 的兜底适配层（目前未实现，也不宣称可用）。
-3. 继续原有 P0：真实耗时热压力、字体事务、长时间服务/快速切换压力测试。不要把本轮的模拟省电/热状态写成真实极限条件已通过。
+1. 在其他系统/手机上按 `TESTING.md` 只读采集并反馈模式 dump；如果 OEM 不保留 1035/1036，再评估标准 `cmd display`/Settings 的兜底适配层（目前未实现，也不宣称可用）。
+2. 继续原有 P0：真实耗时热压力、字体事务、长时间服务/快速切换压力测试。不要把本轮的模拟省电/热状态写成真实极限条件已通过。

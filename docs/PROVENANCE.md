@@ -50,7 +50,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 远端 run 50413330048 的 debug APK artifact 下载后 SHA-256 与随附 `SHA256SUMS.txt` 一致（`0dd3669ddd5c118f4736527fe5c17bf7a2f49d2ad330a06795fae189517f3fa5`），7 个 JVM 测试通过，lint 0 error / 7 warning。该 CI 结果不包含真机行为。
 - 正式签名 Release：[小颖工具 v1.1.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)，tag 指向提交 `a3ffcc4`，Release 工作流 run 50416069708 成功。`XiaoyingTools-1.1.1.apk` SHA-256 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9` 与 `SHA256SUMS.txt` 一致；`aapt2` 验证 `versionCode=3` / `versionName=1.1.1`；`apksigner` 验证 v2 签名通过，签名者证书 `CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。
 - 正式签名密钥与密码只保存在所有者本地仓库外目录及 GitHub Encrypted Secrets，仓库不包含。该 Release 只是签名发布与构建证据，**没有新增真机验收**。
-- v1.2.0 使用同一正式签名线，源码修改与真机验证记录见 `docs/evidence/2026-12-19-M332BF-v1.2.0.md`；它的 Release 资产与 hash 以发布后 `HANDOFF.md`/`RELEASING.md` 的更新为准。
+- v1.2.0 使用同一正式签名线，[Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.0) 的 tag 为 `v1.2.0`（提交 `e6ac42b`）；Release workflow run 50419834064 成功，`XiaoyingTools-1.2.0.apk` SHA-256 `523e63eb32fdb8e006dfde6d727455f88a121dc574a7e31db42445c60852e267`，签名证书指纹仍为 `5b68…`。源码修改与真机验证记录见 `docs/evidence/2026-12-19-M332BF-v1.2.0.md`。
 - 原 `setup-android@v3` 失败详情、修复 PR 和后续运行可在仓库 Actions/PR 历史中复查。历史失败不作为当前状态。
 
 ## 隐私与安全
