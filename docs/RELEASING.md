@@ -2,6 +2,12 @@
 
 本项目把日常测试构建和正式发布分开：`Android CI` 只产出一个 14 天有效的 debug 测试包；推送版本标签才触发 `Release signed APK`，用固定的发布密钥签名并创建 GitHub Release。不要拿 debug 包当正式更新。
 
+## 当前发布状态
+
+- 2026-12-19 已发布 [`v1.1.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)（`versionCode=3`）：[Release workflow run 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 成功，下载 APK 的版本、SHA-256 与签名均已复核。
+- 正式签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。后续版本必须沿用同一把密钥；四个 GitHub Secrets 已配置，私钥和密码只在本机仓库外备份及加密 Secrets 中。
+- 原 1.1 测试包签名是另一条线，不能与 1.1.1 正式版互相覆盖安装。
+
 ## 三条硬规则
 
 1. **同一发布密钥必须一直使用。** Android 只允许相同包名 + 相同签名证书覆盖升级。丢失密钥或换密钥后，老用户无法直接覆盖安装，只能卸载重装（可能丢应用数据；字体要先恢复）。
@@ -12,7 +18,7 @@
 
 - `artifacts/XiaoyingTools-1.1-local-test.apk` 是历史本机测试包，v3 签名证书为 `CN=Xiaoying Local Test`，证书 SHA-256：`4d538ed969b078c874c7e4b77046334d4dcd25de6d6face4a846a0b471dd3c3f`。
 - 它的私钥没有随交接提供，仓库里也没有。不能继续用它签名，不能伪装成“同签名升级”。
-- 未来用新密钥签出的包与它包名相同但签名不同，**不能覆盖安装**。迁移前先恢复主题字体、保存需要的数据，再卸载旧测试包并全新安装新包。
+- 从 1.1.1 起正式版用新密钥签名，与它包名相同但签名不同，**不能覆盖安装**。迁移前先恢复主题字体、保存需要的数据，再卸载旧测试包并全新安装新包。
 - CI debug 包的签名由每次构建的临时 debug key 生成，同样不能用于长期升级。
 
 ## 一次性：生成并备份发布密钥
@@ -21,7 +27,7 @@
 
 ```sh
 keytool -genkeypair -v \
-  -keystore xiaoying-release.jks \
+  -keystore xiaoying-release.p12 \
   -storetype PKCS12 \
   -alias xiaoying \
   -keyalg RSA -keysize 3072 -validity 10000
@@ -29,8 +35,8 @@ keytool -genkeypair -v \
 
 按提示设置一个强密码并填写可识别的证书信息。**JDK 使用 PKCS12 格式时只有一个密码**：`-keypass` 若填不同值会被忽略，Android/Gradle 的 `storePassword` 与 `keyPassword` 也要填同一个值。随后：
 
-- 把 `.jks`、密钥库密码、别名各备份两份，放在只有所有者能访问的位置（如密码管理器 + 离线介质）。
-- 记录证书指纹供以后核对：`keytool -list -v -keystore xiaoying-release.jks -alias xiaoying`。
+- 把 `.p12`、密钥库密码、别名各备份两份，放在只有所有者能访问的位置（如密码管理器 + 离线介质）。
+- 记录证书指纹供以后核对：`keytool -list -v -keystore xiaoying-release.p12 -alias xiaoying`。
 - 确认 `git status` 不包含该文件；`.gitignore` 已忽略 `*.jks` / `*.keystore` / `*.p12` / `*.pass`，但不要只依赖忽略规则，不要把文件放进仓库目录。
 - 如果这是第一次建立正式签名线，请明确告诉用户：原测试包需卸载后重装，且要先把主题字体恢复。
 
@@ -42,7 +48,7 @@ keytool -genkeypair -v \
 
 | Secret | 内容 |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | `.jks` 文件的 base64 编码（不要带解释文字） |
+| `ANDROID_KEYSTORE_BASE64` | 密钥库文件（`.p12` / `.jks`）的 base64 编码（不要带解释文字） |
 | `ANDROID_STORE_PASSWORD` | 密钥库密码 |
 | `ANDROID_KEY_ALIAS` | 密钥别名，例如 `xiaoying` |
 | `ANDROID_KEY_PASSWORD` | 密钥密码；PKCS12 下填与 `ANDROID_STORE_PASSWORD` 相同的值 |
@@ -51,22 +57,22 @@ base64 示例（在安全终端里，输出文件不要入库）：
 
 ```sh
 # Linux
-base64 -w0 xiaoying-release.jks > xiaoying-release.jks.b64
+base64 -w0 xiaoying-release.p12 > xiaoying-release.p12.b64
 # macOS
-base64 < xiaoying-release.jks | tr -d '\n' > xiaoying-release.jks.b64
+base64 < xiaoying-release.p12 | tr -d '\n' > xiaoying-release.p12.b64
 ```
 
 PowerShell：
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\secure\xiaoying-release.jks')) |
-  Set-Content -NoNewline 'C:\secure\xiaoying-release.jks.b64'
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\secure\xiaoying-release.p12')) |
+  Set-Content -NoNewline 'C:\secure\xiaoying-release.p12.b64'
 ```
 
 用 GitHub CLI 写入（先 `gh auth login`；秘密值的输入建议用命令的隐藏提示或网页，不要放进 shell 历史）：
 
 ```sh
-gh secret set ANDROID_KEYSTORE_BASE64 < xiaoying-release.jks.b64
+gh secret set ANDROID_KEYSTORE_BASE64 < xiaoying-release.p12.b64
 gh secret set ANDROID_KEY_ALIAS --body xiaoying
 gh secret set ANDROID_STORE_PASSWORD
 gh secret set ANDROID_KEY_PASSWORD
@@ -108,7 +114,7 @@ Gradle 的本地对应环境变量是 `ANDROID_KEYSTORE_PATH`（指向本地临�
 在仓库外准备好 keystore 后，在当前 PowerShell 会话设置（不要把值写进脚本或提交）：
 
 ```powershell
-$env:ANDROID_KEYSTORE_PATH = 'C:\secure\xiaoying-release.jks'
+$env:ANDROID_KEYSTORE_PATH = 'C:\secure\xiaoying-release.p12'
 $env:ANDROID_STORE_PASSWORD = Read-Host 'Keystore password'
 $env:ANDROID_KEY_ALIAS = 'xiaoying'
 $env:ANDROID_KEY_PASSWORD = $env:ANDROID_STORE_PASSWORD

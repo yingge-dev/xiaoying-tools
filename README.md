@@ -12,7 +12,8 @@
 
 | 范围 | 已知状态 |
 | --- | --- |
-| 源码与构建 | 标准 Gradle Wrapper 构建、7 个纯 JVM 单元测试与 Android lint 已在本地和 GitHub Actions 通过（2026-12-19，[CI 运行 50413330048](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50413330048)）；已下载 CI 产物并核对 SHA-256。 |
+| 源码与构建 | 标准 Gradle Wrapper 构建、7 个纯 JVM 单元测试与 Android lint 已在本地和 GitHub Actions 通过（2026-12-19）；tag 提交 `a3ffcc4` 的 [Android CI 50415879126](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50415879126) 成功。 |
+| 正式发布 | [v1.1.1 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1) 已发布，[Release 工作流 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 成功；APK 的版本、签名证书与 SHA-256 已下载核对。 |
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
 | 前台服务 | 最终 APK 的长时间运行、快速切档、停止后再开、游戏例外、锁屏/省电/温控暂停、进程被杀等仍需完整实机验收。 |
 | 字体 | 1.1 源码修复了临时文件前缀过短的问题，并固定在线字体 SHA-256；下载→保存→预览→应用→恢复全链路仍需复测，特别是真实替换和恢复。 |
@@ -35,8 +36,9 @@
 
 ## 安装包与签名
 
+- **正式签名版（推荐）：** [XiaoyingTools-1.1.1.apk](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.1.1/XiaoyingTools-1.1.1.apk) · [SHA256SUMS.txt](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.1.1/SHA256SUMS.txt) · [Release 页面](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)。APK SHA-256：`fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9`；签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256：`5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。这是以后覆盖更新必须保持的正式签名线，`versionName=1.1.1`、`versionCode=3`。
 - [`artifacts/XiaoyingTools-1.1-local-test.apk`](artifacts/XiaoyingTools-1.1-local-test.apk) 是上一轮留下的本机测试原包，未在本轮重写。SHA-256：`33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；可用 [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS) 核验。
-- 原测试包使用一枚临时本机证书（`CN=Xiaoying Local Test`），**对应私钥没有随交接提供**。CI 的 debug APK 和 Git 标签触发的正式 release APK 会使用不同证书，不能覆盖安装原测试包。
+- 原测试包使用一枚临时本机证书（`CN=Xiaoying Local Test`），**对应私钥没有随交接提供**。它、CI 的 debug APK 与正式 1.1.1 的证书都不同，彼此不能覆盖安装。
 - 若要从原测试包切到其他签名版本：先**恢复已更换的主题字体**，保存需要的文件，再卸载旧测试包并全新安装。debug APK 只用于测试；长期更新必须使用固定的 release 签名，见 [`docs/RELEASING.md`](docs/RELEASING.md)。
 
 ## 用任意 AI 继续开发
@@ -96,8 +98,9 @@
 
 ## 发布与版本
 
+- 当前正式版本为 [`v1.1.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)，由固定发布密钥签名并已通过 Release 工作流验签。后续正式版必须沿用该签名线并递增 `versionCode`。
 - 推送 `main` 或 PR 时运行 `Android CI`，只产出临时 debug 包。
-- 推送形如 `v1.2` 的标签（必须等于 `v` + `versionName`）会运行 `Release signed APK`，在四个仓库 Secrets 配置齐全时构建、验签并创建 GitHub Release。
+- 推送形如 `v1.2` 的标签（必须等于 `v` + `versionName`）会运行 `Release signed APK`，使用四个已配置的仓库 Secrets 构建、验签并创建 GitHub Release。
 - 签名密钥不进仓库。密钥生成、备份、GitHub Secrets、版本号和回滚步骤见 [`docs/RELEASING.md`](docs/RELEASING.md)。
 
 ## 许可证与资料

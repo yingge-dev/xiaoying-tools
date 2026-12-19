@@ -25,16 +25,16 @@
 - **涉及**：`Fonts.java`、`MainActivity.java` 的确认流程。
 - **验收**：先在临时目录测试首次备份不被覆盖、校验失败时目标未变、SELinux 上下文/属主/权限正确、重启后的系统与应用效果、恢复后原始哈希一致；至少覆盖 TTF、OTF、TTC 首字面、损坏/截断、缺中文字形和 >80 MB。真实覆盖用户字体前明确确认。
 
-### XY-04 完成 release 签名与首个正式包
+### XY-04 完成 release 签名与首个正式包（2026-12-19 技术发布完成）
 
-- **现状**：已有 `release.yml` 与 Gradle 环境变量签名支持；仓库没有密钥，还未实际发布。
+- **现状**：已发布 [v1.1.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)（`versionCode=3`）；4 个 Secrets 已配置，正式密钥在仓库外。Release 工作流、下载 APK 的 SHA-256/版本/签名指纹均核对一致（见 `HANDOFF.md` A 节）。
 - **涉及**：`docs/RELEASING.md`、`app/build.gradle.kts`、GitHub Secrets。
-- **验收**：所有者离线保存密钥与密码；四个 Secrets 配置齐全；标签触发 `Release signed APK` 成功；`apksigner verify`、`versionName`/`versionCode`、SHA-256 和 Release 资产一致；确认能否从原测试包迁移（签名不同需卸载重装）。
+- **仍需所有者**：把本机仓库外的签名备份（`.p12`、密码、证书说明）立即另行复制到密码管理器/离线介质。**不要**提交到 Git、网盘公开链接、issue 或聊天。后续版本必须沿用同一密钥并递增 `versionCode`；从旧 1.1 测试包切换需先恢复字体、再卸载重装。
 
-### XY-05 验证 CI 与发布工作流本身
+### XY-05 验证 CI 与发布工作流本身（已完成）
 
-- **现状（2026-12-19）**：`Android CI` 已在 `main` 通过（run 50413330048）；7 个 JVM 测试通过、lint 0 error / 7 warning，已下载 debug artifact 核对 SHA-256。首次远端运行在 `setup-android@v3` 的 `sdkmanager tools` 失败，已合并 v4 修复并更新主要 actions 版本。发布工作流只做了本地签名构建验证，尚未在 Actions 上实际执行。
-- **剩余验收**：配置所有者签名 Secrets 后，对 `Release signed APK` 做一次真实（或临时私有仓库的）端到端运行，核对签名、APK 哈希、Release 资产和标签。不要把此次 CI 通过外推为 release 工作流已跑通。
+- **结果（2026-12-19）**：`Android CI` run 50415879126 在标签提交 `a3ffcc4` 上通过；`Release signed APK` run 50416069708 全步骤成功（校验版本与 Secrets、解码 keystore、签名构建、`apksigner verify`、上传 APK/校验和、创建 Release）。Release 下载件的版本、哈希、证书指纹与本地正式签名一致。
+- **历史修复**：首次远端 CI（run 50412301085）因 `setup-android@v3` 的 `sdkmanager tools` 失败，升级 `@v4` 并更新主要 actions 后通过。后续继续遵守“每次发布保留 Actions URL、APK 哈希、证书指纹和真机证据”的要求。
 
 ## P1：正确性与可维护性
 

@@ -22,4 +22,5 @@
 - Dependabot 忽略 AGP 与 Gradle Wrapper 的自动升级（二者是联动工具链，需成组人工迁移），避免破坏 JDK 17 / SDK 35 构建组合。
 - 新增跨 AI 入口（`AGENTS.md` 为规则源，各工具短入口）、交接/路线图/验证/发布/来源文档与签名环境变量支持。
 - 项目所有者选定 MIT 源码许可证，新增 `LICENSE`。
-- 首次由固定发布密钥签名的正式 GitHub Release；刷新率与字体业务行为相对 1.1 交接源码没有变化，原 1.1 测试包仍保留作历史证据。真机未在本轮重新测试。
+- **正式发布：** [小颖工具 v1.1.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)（`versionName=1.1.1`、`versionCode=3`）。[Release 工作流 run 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 成功；`XiaoyingTools-1.1.1.apk` SHA-256 为 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9`，与附带的 `SHA256SUMS.txt` 一致；`apksigner` 验证通过，证书 `CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256 为 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。
+- 首次由固定发布密钥签名的正式 GitHub Release；刷新率与字体业务行为相对 1.1 交接源码没有变化，原 1.1 测试包仍保留作历史证据。**新正式签名不能覆盖旧 1.1 测试包**；切换前先恢复主题字体，再卸载旧包并重装。真机未在本轮重新测试。

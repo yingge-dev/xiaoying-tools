@@ -124,7 +124,7 @@ Get-FileHash -Algorithm SHA256 app\build\outputs\apk\debug\app-debug.apk
 未配置任何签名环境变量时，`:app:assembleRelease` 产出未签名包 `app-release-unsigned.apk`，不能直接安装。发布签名只从环境变量读取四个值（不要用命令行明文传密码）：
 
 ```sh
-ANDROID_KEYSTORE_PATH=/secure/path/xiaoying-release.jks
+ANDROID_KEYSTORE_PATH=/secure/path/xiaoying-release.p12
 ANDROID_STORE_PASSWORD=...      # 仅放在受保护环境/CI Secret
 ANDROID_KEY_ALIAS=xiaoying
 ANDROID_KEY_PASSWORD=...        # 仅放在受保护环境/CI Secret
