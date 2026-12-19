@@ -21,8 +21,8 @@ android {
         applicationId = "cn.xiaoying.tools"
         minSdk = 31
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.4.1"
+        versionCode = 13
+        versionName = "1.4.2"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8

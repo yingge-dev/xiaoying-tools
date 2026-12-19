@@ -180,4 +180,12 @@ public class CoreLogicTest {
     assertTrue(OnlineFonts.HARMONY_BOLD.label.contains("鸿蒙粗体"));
     assertTrue(OnlineFonts.HARMONY_BLACK.label.contains("鸿蒙特粗"));
   }
+
+  @Test
+  public void updaterComparesReleaseVersions() {
+    assertTrue(Updater.compareVersion("1.5.0", "1.4.2") > 0);
+    assertTrue(Updater.compareVersion("v1.4.10", "1.4.9") > 0);
+    assertEquals(0, Updater.compareVersion("v1.4.2", "1.4.2"));
+    assertTrue(Updater.compareVersion("1.3.3", "1.4.0") < 0);
+  }
 }

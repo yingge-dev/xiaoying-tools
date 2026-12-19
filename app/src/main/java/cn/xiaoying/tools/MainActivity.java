@@ -18,6 +18,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Activity {
   static final int INK = 0xfff5faff, MUTED = 0xffcad6ea, MINT = 0xff98f4de;
   final ExecutorService worker = Executors.newSingleThreadExecutor();
+  final ExecutorService updateExec = Executors.newSingleThreadExecutor();
   final Handler h = new Handler(Looper.getMainLooper());
   final Map<String, Glass.Button> choices = new LinkedHashMap<>();
   final View[] pages = new View[4];
@@ -31,6 +32,7 @@ public class MainActivity extends Activity {
   int page;
   long revision = -1;
   boolean busy;
+  boolean updateChecking;
   File selected;
   boolean ready;
 
@@ -118,7 +120,13 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.4.1  ", 12, MUTED));
+    TextView version =
+        txt(
+            String.format(Locale.CHINA, "Android  /  %s  ·  检查更新", Updater.currentVersion(this)),
+            11,
+            MUTED);
+    version.setOnClickListener(v -> checkForUpdate(true));
+    top.addView(version);
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
@@ -162,6 +170,11 @@ public class MainActivity extends Activity {
     if (savedLow > 0 && savedHigh >= savedLow && !RateService.active) start(savedLow, savedHigh);
     String path = prefs.getString("selected", "");
     if (!path.isEmpty()) load(new File(path), prefs.getString(path, "字体"));
+    h.postDelayed(
+        () -> {
+          if (!isDestroyed()) checkForUpdate(false);
+        },
+        1500);
   }
 
   void show(int n) {
@@ -626,8 +639,99 @@ public class MainActivity extends Activity {
         });
   }
 
+  void checkForUpdate(boolean manual) {
+    if (updateChecking) {
+      if (manual) toast("正在检查更新…");
+      return;
+    }
+    updateChecking = true;
+    if (manual) toast("正在检查更新…");
+    final String current = Updater.currentVersion(this);
+    updateExec.execute(
+        () -> {
+          try {
+            Updater.Info info = Updater.latest();
+            boolean newer = Updater.compareVersion(info.version, current) > 0;
+            h.post(
+                () -> {
+                  updateChecking = false;
+                  if (isDestroyed()) return;
+                  if (newer) {
+                    String seen = prefs.getString("lastUpdatePrompt", "");
+                    if (manual || !info.version.equals(seen)) {
+                      prefs.edit().putString("lastUpdatePrompt", info.version).apply();
+                      showUpdateDialog(current, info);
+                    }
+                  } else if (manual) {
+                    new AlertDialog.Builder(this)
+                        .setTitle("已是最新版本")
+                        .setMessage(
+                            "当前版本：v"
+                                + current
+                                + "\n最新版本：v"
+                                + info.version
+                                + "\n\n本次更新内容：\n"
+                                + notesForDialog(info.notes))
+                        .setPositiveButton("知道了", null)
+                        .show();
+                  }
+                });
+          } catch (Exception ex) {
+            h.post(
+                () -> {
+                  updateChecking = false;
+                  if (isDestroyed()) return;
+                  if (manual) {
+                    String s = ex.getMessage();
+                    new AlertDialog.Builder(this)
+                        .setTitle("检查更新失败")
+                        .setMessage(
+                            "无法读取更新信息"
+                                + (s == null || s.trim().isEmpty() ? "" : "：" + s)
+                                + "\n请检查网络后重试。")
+                        .setPositiveButton("知道了", null)
+                        .show();
+                  }
+                });
+          }
+        });
+  }
+
+  String notesForDialog(String notes) {
+    String s = notes == null ? "" : notes.trim();
+    if (s.isEmpty()) return "（暂无更新说明）";
+    if (s.length() > 6000) s = s.substring(0, 6000) + "\n…";
+    return s;
+  }
+
+  void showUpdateDialog(String current, Updater.Info info) {
+    AlertDialog.Builder b =
+        new AlertDialog.Builder(this)
+            .setTitle("软件有更新 · v" + info.version)
+            .setMessage(
+                "当前版本：v"
+                    + current
+                    + "\n新版本：v"
+                    + info.version
+                    + "\n\n更新内容：\n"
+                    + notesForDialog(info.notes))
+            .setNegativeButton(Updater.DOWNLOAD_URL.isEmpty() ? "知道了" : "稍后", null);
+    if (!Updater.DOWNLOAD_URL.isEmpty())
+      b.setPositiveButton(
+          "前往下载",
+          (d, w) -> {
+            try {
+              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updater.DOWNLOAD_URL)));
+            } catch (Exception ex) {
+              error(ex);
+            }
+          });
+    b.show();
+  }
+
   protected void onDestroy() {
     if (tools != null) tools.destroy();
+    updateExec.shutdownNow();
     worker.shutdown();
     super.onDestroy();
   }

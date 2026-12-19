@@ -2,6 +2,13 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.4.2 — 应用内更新提醒（2026-12-19）
+
+- 新增 `Updater.java`：读取 GitHub 最新 Release 的 `tag_name`、`body`（更新内容）、`html_url` 与 assets；只读，不下载/安装。版本号动态读取，不再写死。
+- 顶部 `Android / 1.4.2 · 检查更新` 可点；`onCreate` 1.5 秒后后台自动检查。发现新版本时弹「软件有更新 · vX」：当前版本、新版本和整段更新说明；每版本只自动提示一次（`lastUpdatePrompt`）。手动检查显示「已是最新版本」及更新说明；失败弹失败原因。
+- **下载按钮暂不跳转 GitHub**：`Updater.DOWNLOAD_URL` 为空时不显示「前往下载」，只有「知道了」。等用户提供网盘链接后填入该常量即可让按钮打开网盘；源码里没有 GitHub Release 页面/asset 下载跳转。
+- 新增版本比较单元测试；总测试 20 个，lint 0 error / 6 旧 warning。`versionName=1.4.2`、`versionCode=13`；候选 SHA-256 `9ef616716a54075e4eae131b2824fa3913594967c2446ab6759cf44889299fce`。实测：旧版本 1.4.0 可弹「软件有更新 · v1.4.1」显示当前/最新/更新说明、无下载按钮；1.4.2 手动显示已是最新与说明。
+
 ## 1.4.1 — 从文件管理选择 /data/adb 脚本、刷新率文案（2026-12-19）
 
 - **正式发布：** [小颖工具 v1.4.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.4.1)（`versionName=1.4.1`、`versionCode=12`）。[Release 工作流 run 50441413643](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50441413643) 成功；`XiaoyingTools-1.4.1.apk`（117,968 字节）SHA-256 `38b05f89ff14406fc1d15b17de6c5d0eb19da77ff23d6d865ad2c577a5aeb0df`，与 `SHA256SUMS.txt` 一致；Android CI 50441260691 成功；已安装到 M332BF。
