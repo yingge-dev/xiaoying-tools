@@ -4,6 +4,8 @@
 
 ## 1.2.2 — 右滑隐藏到后台与通知栏返回（2026-12-19）
 
+- **正式发布：** [小颖工具 v1.2.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2)（`versionName=1.2.2`、`versionCode=6`）。[Release 工作流 run 50426688509](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50426688509) 成功；`XiaoyingTools-1.2.2.apk` SHA-256 为 `161e4188c1a59580b0a29d8b81c1d74ee9da4ab5366790c936d6cc36fb007d4e`，与 Release 的 `SHA256SUMS.txt` 一致；`apksigner` v2 通过、证书仍为 `5b68…` 指纹；已安装到 M332BF 并复测右滑隐藏后同一进程/前台服务/通知仍在。
+
 - 针对“退出后再锁屏/亮屏仍会掉档”的反馈，按用户建议增加**不杀进程的隐藏入口**：刷新率页从屏幕边缘右滑（系统返回手势）或按返回键会调用 `finishAndRemoveTask()` 隐藏界面并移出最近任务；前台服务、Engine、Keeper 保持运行，165 Hz 继续生效。
 - Hero 区新增「隐藏到后台」按钮（与「核验读数」「停止并释放」并排）；不依赖手势也可用。
 - 通知新增「打开小颖工具」action，正文点击原本的 contentIntent 仍可回到 `MainActivity`；Activity 被隐藏销毁后从通知重建。刷新率说明卡片补充隐藏/返回说明。

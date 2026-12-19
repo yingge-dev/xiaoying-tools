@@ -27,13 +27,13 @@
 
 ### XY-04 完成 release 签名与首个正式包（2026-12-19 技术发布完成）
 
-- **现状**：最新已发布 [v1.2.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)（`versionCode=5`），Release run 50423415366 成功；1.2.2 候选（versionCode 6）已完成右滑隐藏真机验证，准备发布。从 v1.2.0/v1.1.1 使用同一正式密钥，4 个 Secrets 已配置，正式密钥在仓库外。v1.2.1 下载 APK 的 SHA-256/版本/签名指纹已复核一致。
+- **现状**：最新已发布 [v1.2.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2)（`versionCode=6`），Release run 50426688509 成功；从 v1.2.1（run 50423415366）/v1.2.0/v1.1.1 使用同一正式密钥，4 个 Secrets 已配置，正式密钥在仓库外。v1.2.2 下载 APK 的 SHA-256/版本/签名指纹已复核一致，并已安装到真机复测右滑隐藏。
 - **涉及**：`docs/RELEASING.md`、`app/build.gradle.kts`、GitHub Secrets。
 - **仍需所有者**：把本机仓库外的签名备份（`.p12`、密码、证书说明）立即另行复制到密码管理器/离线介质。**不要**提交到 Git、网盘公开链接、issue 或聊天。后续版本必须沿用同一密钥并递增 `versionCode`；从旧 1.1 测试包切换需先恢复字体、再卸载重装。
 
 ### XY-05 验证 CI 与发布工作流本身（已完成）
 
-- **结果（2026-12-19）**：`Android CI` 与 `Release signed APK` 已在 v1.1.1（run 50416069708）、v1.2.0（CI 50419631491、Release 50419834064）和 v1.2.1（CI 50423226374、Release 50423415366）上完整通过；下载件的版本、哈希与证书指纹均与正式签名一致。1.2.0 完成锁屏/省电/热模拟的固定档持久/恢复，1.2.1 完成退出 App 后的 Keeper 保持（见证据文档）。
+- **结果（2026-12-19）**：`Android CI` 与 `Release signed APK` 已在 v1.1.1（run 50416069708）、v1.2.0（CI 50419631491、Release 50419834064）、v1.2.1（CI 50423226374、Release 50423415366）和 v1.2.2（CI 50426531404、Release 50426688509）上完整通过；下载件的版本、哈希与证书指纹均与正式签名一致。1.2.0 完成锁屏/省电/热模拟的固定档持久/恢复，1.2.1 增加 Keeper，1.2.2 完成右滑隐藏后锁屏/亮屏保持与通知返回（见证据文档）。
 - **历史修复**：首次远端 CI（run 50412301085）因 `setup-android@v3` 的 `sdkmanager tools` 失败，升级 `@v4` 并更新主要 actions 后通过。后续继续遵守“每次发布保留 Actions URL、APK 哈希、证书指纹和真机证据”的要求。
 
 ## P1：正确性与可维护性

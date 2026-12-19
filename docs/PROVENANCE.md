@@ -46,6 +46,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 调试时发现“从最近任务划掉 + 立刻锁屏”会偶发短暂回落；试过 `SCREEN_ON`/`USER_PRESENT` 广播重核验，未稳定解决且会造成额外重锁区间，最终撤回。发布版的保持入口改为不杀进程的右滑隐藏。
 - 最终候选（`9096e3e053cdebcbc555bb86e74b3683e38dd1f4ba58fbe4d95a27c91a3a7f39`）在 M332BF 上验证：右滑隐藏后同一 PID、前台服务、Keeper、通知仍在且 recents 无任务；隐藏后锁屏 3 秒唤醒的 140–2578 ms 18 个采样全为 fixed 165/165；点通知正文回到 App。详见 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。
 - 测试 18 个 / lint 0 error / 6 旧 warning。字体、刷新率算法和 Keeper 未改。
+- 正式 [v1.2.2 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2) 的 tag 为 `v1.2.2`（提交 `582b64e`），CI run 50426531404 / Release run 50426688509 成功。`XiaoyingTools-1.2.2.apk`（76,496 字节）SHA-256 `161e4188c1a59580b0a29d8b81c1d74ee9da4ab5366790c936d6cc36fb007d4e` 与 `SHA256SUMS.txt` 一致，`aapt2` 为 versionCode 6 / versionName 1.2.2，`apksigner` v2 通过且证书仍为 `5b68…`；已安装到 M332BF，正式包上复测右滑隐藏成功。
 
 ## 证据等级
 

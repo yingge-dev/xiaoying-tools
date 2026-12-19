@@ -4,7 +4,7 @@
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.2.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)；1.2.2 的发布链接/哈希在发布后更新。
+> 当前正式发布：[小颖工具 v1.2.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2)
 >
 > 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。
 
@@ -77,6 +77,7 @@
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。要点：
 
+- **正式发布与构建**：`versionName=1.2.2`、`versionCode=6`，提交 `582b64e` 的 tag `v1.2.2`；[Android CI run 50426531404](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50426531404) 与 [Release signed APK run 50426688509](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50426688509) 成功。Release 下载的 `XiaoyingTools-1.2.2.apk`（76,496 字节）SHA-256 `161e4188c1a59580b0a29d8b81c1d74ee9da4ab5366790c936d6cc36fb007d4e` 与 `SHA256SUMS.txt` 一致；`aapt2` 读到 versionCode 6 / versionName 1.2.2，`apksigner` v2 通过且证书仍为 `5b68…`。已用 root `pm install -r` 安装到手机，正式包上再次右滑隐藏成功，仍为 fixed 165/165。
 - **候选**：`versionName=1.2.2`、`versionCode=6`，最终候选 SHA-256 `9096e3e053cdebcbc555bb86e74b3683e38dd1f4ba58fbe4d95a27c91a3a7f39`（正式 Release 重构建另见发布页）；18 个 JVM 测试通过，lint 0 error / 6 旧 warning。
 - **右滑返回手势**：App 前台时左边缘右滑；焦点回桌面，最近任务无 `cn.xiaoying.tools`；同一 PID 仍在，服务 `isForeground=true`、`startRequested=true`，通知固定 165 已核验且有「打开小颖工具」「停止并释放」；SF 165/165。Hero 按钮「隐藏到后台」同样通过。
 - **通知返回**：展开通知栏点正文，`notification_clicked` 后 `mCurrentFocus=cn.xiaoying.tools/.MainActivity`，仍 165/165。
@@ -140,7 +141,7 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.2.2 候选（versionCode 6，root `pm install -r` 覆盖；数据、UID、Root 授权保持）；最后一轮隐藏后锁屏/亮屏测试时为锁屏界面（`showing=true`），固定 165 Hz，`activeLow=activeHigh=165`，前台服务与 root Keeper 在跑，SF active/policy=165/165。
+- 手机已安装 `cn.xiaoying.tools` 1.2.2 **正式 Release**（versionCode 6，root `pm install -r` 覆盖；数据、UID、Root 授权保持）；正式包上已用右滑隐藏到桌面（同一 PID、最近任务无小颖工具），当前 `showing=false`、焦点为 launcher、固定 165 Hz，`activeLow=activeHigh=165`，前台服务与 root Keeper 在跑，SF active/policy=165/165。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。
