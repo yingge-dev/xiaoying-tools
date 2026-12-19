@@ -22,8 +22,23 @@ final class Fonts {
           + " '当前主题字体路径不匹配'; exit 2; }; ";
 
   static String check() throws Exception {
-    return Root.run(GUARD + "if [ -s $b ]; then echo '已找到首次备份'; else echo '主题字体已就绪，首次应用时备份'; fi")
+    return Root.run(
+            GUARD
+                + "if [ -s $b ]; then echo '已找到应用前备份'; "
+                + "else echo '主题字体已就绪；首次应用前会备份当前主题字体（不一定是出厂字体）'; fi")
         .trim();
+  }
+
+  /** Current theme font hash, or empty if it cannot be read. Read-only. */
+  static String themeHash() {
+    try {
+      String s = Root.run("sha256sum " + TARGET + " 2>/dev/null").trim();
+      int cut = s.indexOf(' ');
+      if (cut > 0) s = s.substring(0, cut);
+      return s.matches("[0-9a-f]{64}") ? s : "";
+    } catch (Exception ignored) {
+      return "";
+    }
   }
 
   static Typeface load(File file) throws Exception {
@@ -36,7 +51,8 @@ final class Fonts {
         in.seek(Integer.toUnsignedLong(in.readInt()));
         head = in.readInt();
       }
-      if (head != 65536 && head != 0x4f54544f) throw new IOException("请选择 TTF、OTF 或 TTC 文件");
+      if (head != 65536 && head != 0x4f54544f)
+        throw new IOException("请选择 TTF、OTF 或 TTC（含 OTC）字体文件");
       int n = in.readUnsignedShort();
       in.skipBytes(6);
       boolean cmap = false;
@@ -127,6 +143,6 @@ final class Fonts {
         "cp \"$src\" $t; cmp $t \"$src\"; chown system:system $t; chmod 0444 $t; restorecon $t; ls"
             + " -Z $t | grep -q theme_data_file; mv -f $t $f; cmp $f \"$src\"; echo XY_OK";
     if (!Root.run(cmd).contains("XY_OK")) throw new IOException("文件校验未通过");
-    return (restore ? "首次备份已恢复" : "主题字体文件已替换并核验") + "。建议手动重启刷新字形。";
+    return (restore ? "应用前备份已恢复" : "主题字体已写入并核验；尚未自动重启") + "。请手动重启手机后查看新字形。";
   }
 }

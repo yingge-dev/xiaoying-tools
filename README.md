@@ -6,18 +6,18 @@
 面向 Android 的 Root 工具：自动探测本机刷新率并按需固定或随触摸升降，以及备份、替换和恢复系统主题字体。刷新率已在 Xiaomi M332BF / Android 17 上实测，其他机型不再写死白名单；字体目前仍只适配 M332BF / HyperOS 的主题字体通道。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「字体」两个独立页面。
 
 > [!IMPORTANT]
-> 当前版本为 **1.2.2（versionCode 6）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
+> 当前版本为 **1.3.0（versionCode 7）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
 
 ## 当前状态
 
 | 范围 | 已知状态 |
 | --- | --- |
-| 源码与构建 | 标准 Gradle Wrapper 构建、18 个纯 JVM 单元测试（解析、策略判断、刷新率选项、Keeper 边界）与 Android lint 通过；提交 `582b64e` 的 [Android CI 50426531404](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50426531404) 成功。 |
-| 正式发布 | [v1.2.2 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2) 已发布，[Release 工作流 50426688509](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50426688509) 成功；APK 的版本、签名证书与 SHA-256 已下载核对，并安装到手机验证右滑隐藏。 |
+| 源码与构建 | 标准 Gradle Wrapper 构建、19 个纯 JVM 单元测试（解析、策略判断、刷新率选项、Keeper 边界、在线字体源校验）与 Android lint 通过；1.3.0 的 Actions 链接在发布后补充。 |
+| 正式发布 | [v1.2.2 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2) 已发布，[Release 工作流 50426688509](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50426688509) 成功；1.3.0 使用同一正式签名线。 |
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
 | 固定档保持 | 1.2.0 验证了息屏/亮屏、锁屏、模拟省电 ON、模拟 SEVERE 热状态和外部改档自愈；1.2.1 增加 Keeper，可从最近任务划掉后自动拉起服务；1.2.2 新增 **右滑/返回隐藏到后台（移出最近任务，不杀进程）后锁屏 3 秒，亮屏首个采样约 140 ms 仍 fixed 165/165**；点通知栏回 App。详见[1.2.2 记录](docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。 |
 | 前台服务 | 1.2.1 增加 root shell Keeper。1.2.2 起，**右滑返回或点「隐藏到后台」会把界面隐藏到后台并移出最近任务，刷新率继续；通知栏的「打开小颖工具」或点通知正文可回来**。如果从最近任务划掉 App，MIUI 仍会杀进程，Keeper 自动恢复不能保证锁屏瞬间完全无感；请使用隐藏入口。长时间运行、快速切档、游戏/手动例外、通知权限拒绝等仍需更完整实机回归。 |
-| 字体 | 1.1 源码修复了临时文件前缀过短的问题，并固定在线字体 SHA-256；下载→保存→预览→应用→恢复全链路仍需复测，特别是真实替换和恢复。 |
+| 字体 | 1.3.0 支持导入/下载到本地字体库；**选择只切换预览，必须点「应用当前预览字体…」并确认后才写入系统**。在线新增鸿蒙粗体、鸿蒙特粗、超粗黑体；手机实测手动应用超粗黑体成功并生成应用前备份（备份是原 Porsche 字体），之后下载鸿蒙粗体只改变预览、未改系统字体。重启后的逐应用效果与“恢复备份”操作尚未验收。详见[字体记录](docs/evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。 |
 | 恢复 | SurfaceFlinger 的 `DebugEnhance` 标记可能残留；“停止”不保证等于恢复出厂策略，彻底恢复可能需手动重启。 |
 
 完整证据分层与已知风险见 [`docs/HANDOFF.md`](docs/HANDOFF.md)，待办见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
@@ -30,12 +30,13 @@
 - **退出 App 仍保持**：返回键退出、从最近任务划掉 App 后，Root 守护进程会保住刷新率；只有点“停止并释放”或系统“强制停止”才停止。仍在工程内，未加 Magisk 模块或开机启动项。
 - **右滑隐藏到后台**：在刷新率页从屏幕边缘右滑（系统返回手势）或点「隐藏到后台」，界面会移出最近任务但前台服务不停止；通知栏「打开小颖工具」或点通知正文可回到 App。这个入口不会触发 MIUI 的进程清理，锁屏再亮屏仍保持固定档。
 - 锁屏、息屏、省电模式和热状态不再自动释放固定档位；外部改档会自动恢复。前台例外仍会让出强制切档，退出后自动恢复；通知栏提供“停止并释放”。
-- 导入 TTF / OTF / TTC 首字面、本地字体库、字形抽查预览。
+- 导入 TTF / OTF / TTC（含 OTC 首字面）、本地字体库保存并可随时切换预览；选字体只预览，应用前必须明确确认。
 - 在线下载 Noto Sans SC / Noto Serif SC，并校验固定 SHA-256。
-- 备份 HyperOS 既有主题字体，替换和恢复；首次备份不会被后续应用覆盖。
-- 中文双页 Dock、玻璃视觉卡片、按钮回弹与短暂流光反馈。
+- 首次应用前备份当前主题字体并支持恢复；备份是“应用前”主题字体，不保证等于出厂字体；首次备份不会被后续应用覆盖。
+- 在线字体：Noto Sans SC（黑体）、Noto Serif SC（宋体）、鸿蒙粗体、鸿蒙特粗、超粗黑体（Noto Sans CJK SC Black）。不提供无明确再分发许可的保时捷相关字体在线下载。
+- 中文双页 Dock、玻璃拟态薄纱卡片、动态六角雪花背景、按钮回弹与短暂流光反馈。
 
-动态模式是 **APK 前台服务按触摸交互主动切换**，不是更改面板的 LTPO 硬件能力。v1.2.1 为抵抗小米的最近任务清理增加了 root shell 守护进程 `Keeper`（位于 `/data/local/tmp/xy-keep`，每秒轮询，会增加少量耗电）；这不是 Magisk 模块，也不随开机启动。锁屏、省电或发热时不自动取消固定档位；固定高刷仍会增加耗电和发热。界面是渐变与半透明绘制的玻璃效果，尚未实现真实背景模糊。
+动态模式是 **APK 前台服务按触摸交互主动切换**，不是更改面板的 LTPO 硬件能力。v1.2.1 为抵抗小米的最近任务清理增加了 root shell 守护进程 `Keeper`（位于 `/data/local/tmp/xy-keep`，每秒轮询，会增加少量耗电）；这不是 Magisk 模块，也不随开机启动。锁屏、省电或发热时不自动取消固定档位；固定高刷仍会增加耗电和发热。v1.3.0 界面使用半透明薄纱玻璃卡片和会动的六角雪花背景；仍是绘制效果，不是真实的背景模糊。
 
 ## 安装包与签名
 
@@ -93,8 +94,9 @@
 | [`app/src/main/java/cn/xiaoying/tools/Keeper.java`](app/src/main/java/cn/xiaoying/tools/Keeper.java) | Root 侧轮询守护：退出/被划掉后按保存选择重启前台服务，尊重停止与系统强制停止 |
 | [`app/src/main/java/cn/xiaoying/tools/Engine.java`](app/src/main/java/cn/xiaoying/tools/Engine.java) | Root shell、SurfaceFlinger 模式解析、切档、核验与释放 |
 | [`app/src/main/java/cn/xiaoying/tools/Fonts.java`](app/src/main/java/cn/xiaoying/tools/Fonts.java) | 字体校验、本地保存、备份、替换与恢复 |
+| [`app/src/main/java/cn/xiaoying/tools/OnlineFonts.java`](app/src/main/java/cn/xiaoying/tools/OnlineFonts.java) | 5 个在线字体源、显示名、HTTPS URL 与固定 SHA-256 |
 | [`app/src/main/java/cn/xiaoying/tools/Root.java`](app/src/main/java/cn/xiaoying/tools/Root.java) | 一次性 Root 命令与超时 |
-| [`app/src/main/java/cn/xiaoying/tools/Glass.java`](app/src/main/java/cn/xiaoying/tools/Glass.java) | 渐变、卡片、按钮回弹和流光绘制 |
+| [`app/src/main/java/cn/xiaoying/tools/Glass.java`](app/src/main/java/cn/xiaoying/tools/Glass.java) | 薄纱玻璃卡片、动态六角雪花背景、按钮回弹和流光绘制 |
 | [`app/src/test/java/cn/xiaoying/tools/CoreLogicTest.java`](app/src/test/java/cn/xiaoying/tools/CoreLogicTest.java) | 纯 JVM 的解析、策略识别、引用、键名和 Keeper 边界测试 |
 | [`app/src/test/java/cn/xiaoying/tools/RefreshOptionsTest.java`](app/src/test/java/cn/xiaoying/tools/RefreshOptionsTest.java) | 按设备刷新率列表生成固定/动态档位的测试 |
 | [`tools/device-tests/Probe.java`](tools/device-tests/Probe.java) | 历史的主动实机探针，不在 APK 内，不是单元测试 |

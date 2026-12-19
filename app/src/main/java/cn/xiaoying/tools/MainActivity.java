@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
   SharedPreferences prefs;
   TextView rate, detail, preview, name, fontStatus;
   LinearLayout content;
+  Glass.Backdrop snow;
   int page;
   long revision = -1;
   boolean busy;
@@ -67,7 +68,7 @@ public class MainActivity extends Activity {
   LinearLayout card(String title, String subtitle) {
     LinearLayout c = box(true);
     c.setPadding(dp(15), dp(14), dp(15), dp(14));
-    c.setBackground(Glass.panel(this, 23, 0x443d6285, 0x45222242, 0x4da1baff));
+    c.setBackground(Glass.silk(this, 23));
     LinearLayout.LayoutParams p = lp(-1, -2, 0, 0);
     p.bottomMargin = dp(12);
     content.addView(c, p);
@@ -95,7 +96,8 @@ public class MainActivity extends Activity {
     prefs = getSharedPreferences("xPrefs", 0);
     getWindow().setDecorFitsSystemWindows(false);
     FrameLayout root = new FrameLayout(this);
-    root.addView(new Glass.Backdrop(this));
+    snow = new Glass.Backdrop(this);
+    root.addView(snow);
     LinearLayout outer = box(true);
     root.addView(outer, new FrameLayout.LayoutParams(-1, -1));
     outer.setOnApplyWindowInsetsListener(
@@ -112,11 +114,11 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.2.2  ", 12, MUTED));
+    top.addView(txt("Android   /   1.3.0  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
-    dock.setBackground(Glass.panel(this, 26, 0x88527391, 0x78352b60, 0x66bbcfff));
+    dock.setBackground(Glass.silk(this, 26));
     dock.setPadding(dp(4), dp(3), dp(4), dp(3));
     outer.addView(dock, lp(-1, -2, 0, 0));
     for (int i = 0; i < 2; i++) {
@@ -339,10 +341,12 @@ public class MainActivity extends Activity {
 
   protected void onResume() {
     super.onResume();
+    if (snow != null) snow.setPaused(false);
     h.post(tick);
   }
 
   protected void onPause() {
+    if (snow != null) snow.setPaused(true);
     h.removeCallbacks(tick);
     super.onPause();
   }
@@ -394,19 +398,19 @@ public class MainActivity extends Activity {
 
   void fonts() {
     LinearLayout c = card("字形预览", null);
-    name = txt("系统默认样式", 13, MINT);
+    name = txt("当前预览 · 系统默认样式", 13, MINT);
     name.setPadding(0, dp(8), 0, dp(10));
     c.addView(name);
     preview = txt("风吹过山野，星光落在湖面。\nAa Bb  0123  ·  小颖工具", 20, INK);
     c.addView(preview);
-    fontStatus = txt("先导入或下载字体", 12, MUTED);
+    fontStatus = txt("先导入或下载字体；这里只做预览，不会自动修改系统", 12, MUTED);
     fontStatus.setPadding(0, dp(10), 0, dp(5));
     c.addView(fontStatus);
     LinearLayout row = box(false);
     c.addView(row);
     btn(
             row,
-            "＋  导入字体",
+            "＋  导入 TTF/OTF/TTC",
             () ->
                 startActivityForResult(
                     new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -415,16 +419,34 @@ public class MainActivity extends Activity {
                     42))
         .style(true);
     btn(row, "本地字体库", this::library);
-    c = card("在线字体", "Google Fonts  ·  简体中文  ·  SIL OFL 1.1");
-    btn(c, "↓  Noto Sans SC    /    黑体  18 MB", () -> download(false));
-    btn(c, "↓  Noto Serif SC   /    宋体  25 MB", () -> download(true));
-    c = card("系统主题字体", "适用 HyperOS 已启用的主题字体，首次应用时备份。建议重启后查看全局效果。");
-    btn(c, "备份并应用所选字体", () -> confirm(false));
+    btn(c, "应用当前预览字体…", () -> confirm(false));
+    TextView applyHint =
+        txt("选择、导入或下载只会保存到本地字体库并切换预览，不会自动应用。" + "只有点「应用当前预览字体…」并再次确认后，才会写入系统主题字体。", 11, MUTED);
+    applyHint.setPadding(0, dp(8), 0, dp(2));
+    c.addView(applyHint);
+    c = card("在线字体", "Google Fonts / OpenHarmony / Noto CJK · 下载后进入本地字体库，仅预览，不会自动应用");
+    for (OnlineFonts.Source f : OnlineFonts.ALL) btn(c, f.button, () -> download(f));
+    TextView licenseHint =
+        txt(
+            "HarmonyOS Sans 字体版权归 Huawei Device Co., Ltd.，按 HarmonyOS Sans Fonts"
+                + " License Agreement 使用，未修改。保时捷相关字体没有明确再分发许可，不提供在线下载；"
+                + "已导入的本地文件仍可使用。",
+            11,
+            MUTED);
+    licenseHint.setPadding(0, dp(8), 0, dp(2));
+    c.addView(licenseHint);
+    c =
+        card(
+            "系统主题字体（仅 M332BF）", "只有在上方点「应用当前预览字体…」并确认后才会写入；写入前会备份当前主题字体" + "（不一定等于出厂字体），完成后需手动重启。");
     row = box(false);
     c.addView(row);
     btn(row, "检查备份", () -> task(true, Fonts::check));
-    btn(row, "恢复首次备份", () -> confirm(true));
-    card("导入说明", "支持 TTF、OTF 和 TTC 首个字面。仅应用通过中英文字形抽查的字体。部分应用使用自带字体。请选择可信来源，切换主题或卸载工具前请先恢复备份。");
+    btn(row, "恢复应用前备份", () -> confirm(true));
+    card(
+        "导入说明",
+        "支持 TTF、OTF、TTC（首个字面，含 OTC）。选择、导入或下载只切换预览，不会写入系统；"
+            + "仅“应用当前预览字体…”并确认后才替换。部分应用使用自带字体。请选择可信来源，"
+            + "切换主题或卸载工具前请先恢复备份。");
   }
 
   void confirm(boolean restore) {
@@ -435,10 +457,14 @@ public class MainActivity extends Activity {
     }
     File file = selected;
     new AlertDialog.Builder(this)
-        .setTitle(restore ? "恢复首次备份？" : "替换主题字体？")
+        .setTitle(restore ? "恢复应用前备份？" : "确认应用到系统字体？")
         .setMessage(
-            (restore ? "将覆盖当前主题字体。" : "已选 " + name.getText() + "。仅在首次应用时保存原主题字体。")
-                + "字形抽查未覆盖全部字符，重启后生效范围取决于系统和应用。请确认来源可信。")
+            restore
+                ? "将用本工具首次应用前保存的备份覆盖当前主题字体。备份不一定等于手机出厂字体。" + "此操作需要你确认；完成后建议手动重启手机。"
+                : "当前只是预览，尚未修改系统。\n\n点“确认应用”后才会把「"
+                    + name.getText().toString().replaceFirst("^当前预览 · ", "")
+                    + "」写入系统主题字体。首次应用前会保存当前主题字体作为备份（不一定等于出厂字体）；"
+                    + "完成后需要手动重启手机才能看到新字形。")
         .setNegativeButton("取消", null)
         .setPositiveButton(
             restore ? "恢复" : "确认应用", (d, w) -> task(true, () -> Fonts.change(file, restore)))
@@ -456,7 +482,8 @@ public class MainActivity extends Activity {
     for (int i = 0; i < fs.length; i++)
       names[i] = prefs.getString(fs[i].getPath(), "本地字体 " + (i + 1));
     new AlertDialog.Builder(this)
-        .setTitle("选择预览字体")
+        .setTitle("本地字体库 · 仅预览")
+        .setMessage("点一项只会切换预览，不会写入系统字体。要应用请回页面点「应用当前预览字体…」并确认。")
         .setItems(names, (d, n) -> load(fs[n], names[n]))
         .show();
   }
@@ -474,10 +501,12 @@ public class MainActivity extends Activity {
           if (isDestroyed()) return;
           selected = f;
           ready = ok;
-          name.setText(title);
+          name.setText(String.format(Locale.CHINA, "当前预览 · %s", title));
           preview.setTypeface(tf);
         });
-    return ok ? "中英文字形抽查通过 · 可应用" : "样本缺字或使用回退字形 · 仅预览";
+    if (!ok) return "样本缺字或使用回退字形 · 仅预览，不能应用";
+    if (f.getName().equals(Fonts.themeHash() + ".font")) return "当前系统主题字体就是这个字体 · 已应用";
+    return "中英文字形抽查通过 · 仅预览，尚未应用（需手动点「应用当前预览字体…」）";
   }
 
   String store(InputStream in, String label, String expected) throws Exception {
@@ -514,32 +543,19 @@ public class MainActivity extends Activity {
         });
   }
 
-  void download(boolean serif) {
+  void download(OnlineFonts.Source src) {
     task(
         true,
         () -> {
-          String dir = serif ? "notoserifsc" : "notosanssc",
-              base = serif ? "NotoSerifSC" : "NotoSansSC";
-          HttpURLConnection c =
-              (HttpURLConnection)
-                  new URL(
-                          "https://raw.githubusercontent.com/google/fonts/main/ofl/"
-                              + dir
-                              + "/"
-                              + base
-                              + "%5Bwght%5D.ttf")
-                      .openConnection();
+          File cached = new File(new File(getFilesDir(), "fonts"), src.sha256 + ".font");
+          if (cached.isFile()) return select(cached, src.label);
+          HttpURLConnection c = (HttpURLConnection) new URL(src.url).openConnection();
           c.setConnectTimeout(15000);
           c.setReadTimeout(30000);
           try {
             if (c.getResponseCode() != 200)
               throw new IOException("下载失败 HTTP " + c.getResponseCode());
-            return store(
-                c.getInputStream(),
-                base + "[wght].ttf",
-                serif
-                    ? "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9"
-                    : "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da");
+            return store(c.getInputStream(), src.label, src.sha256);
           } finally {
             c.disconnect();
           }

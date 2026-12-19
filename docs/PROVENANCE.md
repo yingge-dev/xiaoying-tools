@@ -48,6 +48,13 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 测试 18 个 / lint 0 error / 6 旧 warning。字体、刷新率算法和 Keeper 未改。
 - 正式 [v1.2.2 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2) 的 tag 为 `v1.2.2`（提交 `582b64e`），CI run 50426531404 / Release run 50426688509 成功。`XiaoyingTools-1.2.2.apk`（76,496 字节）SHA-256 `161e4188c1a59580b0a29d8b81c1d74ee9da4ab5366790c936d6cc36fb007d4e` 与 `SHA256SUMS.txt` 一致，`aapt2` 为 versionCode 6 / versionName 1.2.2，`apksigner` v2 通过且证书仍为 `5b68…`；已安装到 M332BF，正式包上复测右滑隐藏成功。
 
+## v1.3.0 的本轮改动与证据（字体工作流、在线字体、薄纱雪花界面）
+
+- 按用户 1.3.0 反馈：字体选择/导入/下载只预览，应用前须明确点「应用当前预览字体…」并确认；本地字库保留；新增鸿蒙粗体、鸿蒙特粗、超粗黑体下载（README/SOURCES 列明来源与许可）。
+- 原“首次备份”改称应用前备份（当前测试机备份为 Porsche，不一定出厂）；`Fonts.themeHash()` 读取主题字体并显示“已应用/仅预览”。没有上线许可不明的保时捷相关字体，手机本地已有 Porsche 文件保留。
+- 界面换成 `Glass.silk` 半透明薄纱玻璃卡片 + `Glass.Backdrop` 动态六角雪花动画；未改刷新率逻辑。
+- 最终候选 `80a9f2dea0bac7d0baddde121a44fef2c0bba5addc4c91f388e2402fb6e1ccdf`（1.3.0 / versionCode 7）。M332BF 实测：下载鸿蒙粗体入库并只预览、系统主题 hash 不变；通过 UI 手动确认应用超粗黑体后主题 hash 变 2267…、备份为 49c8…（Porsche），重开显示“已应用”。19 个 JVM 测试通过，lint 0 error / 6 旧 warning。详见 [`evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md`](evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。
+
 ## 证据等级
 
 | 证据 | 位置 | 能证明 | 不能证明 |
@@ -58,6 +65,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 | v1.2.0 真机持久/自愈/动态/停止 | `docs/evidence/2026-12-19-M332BF-v1.2.0.md` | 指定 M332BF / Android 17 候选包上的行为与测量 | 其他机型/系统、实际长时间发热、全部服务生命周期 |
 | v1.2.1 退出后保持/停止/force-stop | `docs/evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md` | M332BF / Android 17 候选包上 Back、最近任务划掉后的 Keeper 恢复与 165/165；停止/force-stop 不复活 | 其他 ROM 的清任务行为、重启后恢复、长时间耗电、字体重测 |
 | v1.2.2 右滑隐藏/通知返回/锁屏保持 | `docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md` | 指定候选上隐藏后同一 PID 保持、140 ms 首采样 fixed 165/165、通知返回 | 划掉最近任务+立刻锁屏的过渡、其他机型返回手势、真实发热、字体重测 |
+| v1.3.0 字体手动流程/在线鸿蒙粗体/雪花界面 | `docs/evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md` | 下载鸿蒙粗体只预览、手动确认应用超粗黑体写主题+备份、界面截图变化与 19 测试 | 重启后逐应用显示、恢复备份、系统文件选择器导入、其他 OEM、长期动画耗电 |
 | 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
 | 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
 

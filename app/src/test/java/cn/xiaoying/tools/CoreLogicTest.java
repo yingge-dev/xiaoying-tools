@@ -166,4 +166,19 @@ public class CoreLogicTest {
     assertEquals("'plain'", Root.quote("plain"));
     assertEquals("'a'\\''b'", Root.quote("a'b"));
   }
+
+  @Test
+  public void onlineFontSourcesArePinnedHttpsWithUniqueHashes() {
+    assertEquals(5, OnlineFonts.ALL.length);
+    java.util.Set<String> hashes = new java.util.HashSet<>();
+    for (OnlineFonts.Source s : OnlineFonts.ALL) {
+      assertTrue(s.url.startsWith("https://"));
+      assertTrue(s.sha256.matches("[0-9a-f]{64}"));
+      assertTrue(s.fileName.endsWith(".ttf") || s.fileName.endsWith(".otf"));
+      assertTrue(hashes.add(s.sha256));
+    }
+    assertTrue(OnlineFonts.HARMONY_BOLD.label.contains("鸿蒙粗体"));
+    assertTrue(OnlineFonts.HARMONY_BLACK.label.contains("鸿蒙特粗"));
+    assertTrue(OnlineFonts.NOTO_BLACK.label.contains("超粗黑体"));
+  }
 }

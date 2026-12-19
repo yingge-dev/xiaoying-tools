@@ -1,12 +1,12 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.2.2` / `versionCode 6`；最后验证日期 2026-12-19。
+> **交接快照**：应用 `1.3.0` / `versionCode 7`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.2.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2)
+> 当前正式发布：[小颖工具 v1.2.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2)；1.3.0 的发布链接/哈希在发布后更新。
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md`](evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。
 
 ## 一分钟结论
 
@@ -15,7 +15,8 @@
 - **退出 App 后也要保持（1.2.1 新增，用户随后明确的要求）**：按 Back 到桌面、从最近任务划掉 App 后，固定 165 Hz 仍要生效，不能以“重新打开 App 自动恢复”代替。1.2.1 新增 root 侧 Keeper 守护进程：MIUI 用 `SwipeUpClean` 杀进程后约 3.5 秒内自动拉起服务并重新核验 165/165；再息屏/亮屏仍是 165/165。“停止并释放”和系统强制停止后不再复活。
 - **1.2.2 推荐的保持方式**：从 App 内右滑（系统返回手势）、按返回键，或点 Hero 区「隐藏到后台」按钮，会 `finishAndRemoveTask()` 把界面移出最近任务但**不杀进程**；通知栏新增「打开小颖工具」action，点通知正文也能返回。实测隐藏后锁屏 3 秒再唤醒，140–2578 ms 的 18 个采样全部是 fixed 165/165。通知栏入口见用户建议。
 - 选中档位写入 `SharedPreferences` 的 `activeLow` / `activeHigh`。1.2.0 只能“强杀后重开 App 恢复”；1.2.1 增加 Keeper 自动拉起，但**从最近任务划掉后立刻锁屏**的过渡仍不稳定。1.2.2 的新「隐藏到后台」是已实测稳定的路径；不要把“划掉最近任务”当作推荐退出方式。
-- 字体功能**仍只适配** M332BF / 当前 HyperOS 主题字体通道，1.1 的临时文件前缀与固定下载哈希修复仍待完整真机验收。不要把刷新率的通用化理解为字体也通用。
+- **1.3.0 字体与界面**：字体工作流改为“选字体只预览；点「应用当前预览字体…」并确认才写系统”，并区分“已应用/尚未应用”；在线字体新增鸿蒙粗体、鸿蒙特粗、超粗黑体（来源均为官方 GitHub 仓库，下载有 SHA-256 校验）；没有上线无明确许可的“保时捷超粗体”，用户本地已有的 Porsche 字体保留。界面改成可透视的薄纱玻璃卡片 + 动态六角雪花背景（`Glass.silk`、`Glass.Backdrop`）。
+- 字体功能**仍只适配** M332BF / 当前 HyperOS 主题字体通道。不要把刷新率的通用化理解为字体也通用。
 - 1.1.1 Release 和 1.2.0 候选包均由同一把正式 release key 签名（证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`）。密钥与密码只在仓库外本地备份和 GitHub Secrets，不在仓库。
 
 ## 用户确认的需求
@@ -30,6 +31,7 @@
 - 已实机验证的策略：锁屏/息屏、省电模式、SEVERE 热状态不再自动取消固定档位；前台例外仍可按既有产品逻辑让出，退出后恢复。
 - **后续明确纠正**：“设置了固定 165 然后我把软件退出了，还是可以保持，而不是会失效。” 这里“退出”包括返回键/从最近任务划掉，不是“下次打开 App 恢复”；1.2.1 已按此实现并实测。
 - **再次反馈（1.2.2 来源）**：退出 App 后锁屏再打开仍会掉档，体验不好；用户建议“选好刷新率后右滑隐藏到后台，通知栏显示，点通知栏回到软件”。1.2.2 按此做了隐藏入口、通知返回和文案。
+- **1.3.0 来源**：刷新率暂不更新，要求修复字体板块：导入 TTF/其他格式、本地字体库保存并随时切换、必须自己手动应用而不是选择即应用；在线字体希望有鸿蒙粗体、保时捷超粗体等；随后又要求界面是玻璃拟态薄纱透明感、动态下雪背景且“雪是雪花那种”。已完成字体手动流程、鸿蒙粗体/鸿蒙特粗/超粗黑体与六角雪花背景；保时捷字体未上在线源（原因见下）。
 
 ## 设备与适配边界
 
@@ -38,20 +40,21 @@
 - 1.2.0 `Engine` 不再检查型号/SDK/分辨率/165 档位白名单；它解析首个 `activeMode={id=… resolution=WxH …}` 与 `displayModes` 中同分辨率的条目，并兼容 `vsyncRate=` / `refreshRate=` 两种字段。模式列表至少要有 1 个可用值。
 - 刷新率切换/恢复仍使用 AOSP SurfaceFlinger 1035（固定 mode）/1036（override policy）接口，需要 Root。Android 17 AOSP 参考仍保留这两个 backdoor；部分 OEM/非 AOSP 系统可能修改或移除接口，目前只会给出错误并重试，没有专用 OEM 适配器。
 - 字体路径与 `Fonts.GUARD` 仍写死 M332BF、`/data/system/theme/fonts/Roboto-Regular.ttf` 与 `MiSansVF_Overlay.ttf` 解析关系；其他机型必须先只读采集，不可直接放宽。
-- UI 顶部标签改为 `Android / 1.2.2`，不再称 HyperOS，以匹配刷新率跨系统定位。
+- UI 顶部标签改为 `Android / 1.3.0`，不再称 HyperOS，以匹配刷新率跨系统定位。
 
 ## 源码地图与运行机制
 
-| 文件 | 职责 / 1.2.x 要点 |
+| 文件 | 职责 / 1.3.x 要点 |
 | --- | --- |
-| `MainActivity.java` | 双页界面；用 `Display.getSupportedModes()` 取当前分辨率的刷新率，`RefreshOptions` 生成固定档/所有动态组合；启动时从 `activeLow/activeHigh` 自动恢复服务；底部卡片标题“刷新率说明”；1.2.2 Hero 三按钮（隐藏到后台/核验读数/停止并释放），`onBackPressed` 调 `finishAndRemoveTask` 隐藏。 |
+| `MainActivity.java` | 双页界面；动态刷新率档位与 Hero 三按钮（隐藏到后台/核验读数/停止并释放）；字体页 1.3.0 改为手动两步：`select()` 只预览，`应用当前预览字体…` → 确认框才 `Fonts.change()`；在线字体由 `OnlineFonts.ALL` 生成；持有 `snow` 并在 onResume/onPause 暂停/继续。 |
 | `RateService.java` | 前台服务：选择持久化到 `xPrefs`；`START_STICKY`；空 Intent 或 `RESUME` action 读取已保存选择恢复；显式 STOP 同步清理 `activeLow/activeHigh` 并停 Keeper；错误关闭 Engine、报告并带退避重试；只在前台例外时 release。 |
 | `Keeper.java` | 1.2.1：root shell 守护脚本 `/data/local/tmp/xy-keep/keep.sh`；App 进程不在且仍有活动选择时，用 `am start-foreground-service -a cn.xiaoying.tools.RESUME` 拉起服务。识别 `SwipeUpClean` 与真正强制停止；偏好多写后由 `Context.getDataDir()` 构造路径。 |
 | `Engine.java` | 持久 `su` 根 shell；`parseModes` 运行时发现模式；`lock()` 用 1035、`release()` 尽量清理；`policyConfirmed` 校验固定范围，`confirmed` 再校验 activeMode；`tick` 根据排除应用与交互时间给目标。 |
 | `RefreshOptions.java` | 纯 JVM：排序去重/过滤 30–360 Hz、按当前值兜底、生成所有两两动态组合。 |
-| `Fonts.java` | 仍为 M332BF 字体事务；未改上传/备份/恢复逻辑。 |
+| `Fonts.java` | M332BF 字体事务未改核心；新增只读 `themeHash()` 用来识别“已应用”；文案改为“应用前备份（不一定等于出厂字体）”。 |
+| `OnlineFonts.java` | 1.3.0：5 个在线字体源（Noto Sans SC、Noto Serif SC、鸿蒙粗体、鸿蒙特粗、超粗黑体），含 URL、文件名、按钮名和 SHA-256。 |
 | `Root.java` | 一次性 `su -c`、30 秒超时和 shell 单引号转义。 |
-| `Glass.java` | 绘制、回弹/流光；未改视觉。 |
+| `Glass.java` | 1.3.0：`silk()` 薄纱玻璃卡片（低 alpha 渐层、细白边、顶部光泽）；`Backdrop` 为渐变夜空 + 动态六角雪花（主枝/侧枝/旋转，约 33ms 重绘，pause 时停止）；按钮回弹/流光保留。 |
 | `Probe.java` | 历史主动实机探针，已随 `Engine.tick(checkApp,games)` 新签名更新；只能由人明确执行。 |
 
 ### 刷新率流程（1.2.2）
@@ -67,13 +70,27 @@
 9. **右滑隐藏（1.2.2）**：`MainActivity.onBackPressed()` 走 `hideToBackground()`；manifest 显式 `android:enableOnBackInvokedCallback="false"`（API 33+ 属性，lint 局部 ignore），所以系统右滑返回仍派发到旧回调，进而 `finishAndRemoveTask()`。Activity.onDestroy 只关掉 `worker`，不影响 FGS、Keeper、xPrefs。通知 `PendingIntent` 带 `SINGLE_TOP|CLEAR_TOP`，Activity 不在时重建；通知 actions 为「打开小颖工具」和「停止并释放」。
 10. **不要添加未经验证的亮屏强刷**：1.2.2 开发时试过 `SCREEN_ON`/`USER_PRESENT` 动态广播 invalidation，未稳定解决“最近任务划掉+立刻锁屏”的回落，而且 `SCREEN_ON` 会让稳定的隐藏流程出现约半秒 policy 灵活区间；最终撤回，发布版没有这些 receiver/retryFuture。
 
-### 字体（未变）
+### 字体（1.3.0 改交互与在线来源）
 
-导入/下载经 `Fonts.save` 流式写 `files/fonts` 并校验 SHA-256；`Fonts.covers` 只是样本抽查；应用/恢复通过 Root 做首次备份、`cmp`、`chown system:system`、`chmod 0444`、`restorecon` 与 `theme_data_file` 检查；不覆盖首次备份。详细边界见 1.1 历史说明与 `Fonts.java`。
+- 导入/下载经 `Fonts.save` 流式写 `files/fonts` 并校验 SHA-256；现有本地字体文件名和标签保持不变。TTF/OTF/TTC（含 OTC，首字面）可导入。下载列表：Noto Sans SC（`a304…`）、Noto Serif SC（`0500…`）、鸿蒙粗体（HarmonyOS Sans SC Bold，`9aa37f5e…3b6c61`，固定上游提交 `58f1bfa2…a66`）、鸿蒙特粗（SC Black，`18a0245e…14d54a`）、超粗黑体（Noto Sans CJK SC Black，`2267c4a0…883b4`）。完整 URL/哈希在 `OnlineFonts.java`。
+- **选择/导入/下载只会 `select()` 预览，不改系统字体。** 需点「应用当前预览字体…」和确认框「确认应用」才调用 `Fonts.change(file,false)`。`select()` 通过 `Fonts.themeHash()` 读取当前主题字体 SHA-256：与预览文件名哈希相同显示“已应用”，否则显示“仅预览，尚未应用”。所有相关按钮和说明已同步。
+- 原来的“首次备份”改称“应用前备份”：`Fonts.change` 首次真正应用前若没有备份，会备份**当时的主题字体**（可能是用户之前手动设置的字体，不一定出厂）。首次备份不被覆盖；`恢复应用前备份` 是唯一的恢复入口。当前测试机备份是手动应用前主题字体 Porsche-Sans-Ultra（49c8…），不是出厂原字体。不要把它写成出厂备份。
+- HarmonyOS Sans 字体按 HarmonyOS Sans Fonts License Agreement 使用（未修改、保留版权/许可提示、在 UI 在线字体卡片显示声明），官方来源与许可在 `docs/SOURCES.md`；“保时捷超粗体”没有可核实的官方免费再分发许可，**未加入在线源**。不要私自添加第三方搬运字体。
+- 视觉：`MainActivity.card`/Dock 用 `Glass.silk`；`Glass.Backdrop` 动画画出 52 个远景雪点、56 个中景雪花、18 个近景雪花（六条主枝+侧枝、旋转、轻微闪烁）。Activity.onPause 暂停，onResume 继续；30fps 左右。它为绘制效果，并非真实背景模糊。
 
 ## 已有证据：按来源分层
 
-### A. 本轮 v1.2.2 右滑隐藏真机（2026-12-19，已授权 M332BF）
+### A. 本轮 v1.3.0 字体工作流、在线字体与雪花界面（2026-12-19，已授权 M332BF）
+
+完整记录见 [`evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md`](evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。要点：
+
+- 候选 `versionName=1.3.0`、`versionCode=7`，最终候选 SHA-256 `80a9f2dea0bac7d0baddde121a44fef2c0bba5addc4c91f388e2402fb6e1ccdf`；19 个 JVM 测试全过，lint 0 error / 6 旧 warning。
+- 旧本地字库 3 个字体都保留。在线按钮下载 **鸿蒙粗体** 成功：`files/fonts/9aa37f…font` 8,158,924 字节、SHA-256 匹配；xPrefs selected 与名字指向“鸿蒙粗体（HarmonyOS Sans SC Bold）”；界面状态是“仅预览，尚未应用”。系统主题文件 hash 当时仍为 `2267…`（没有被自动改成鸿蒙粗体）。
+- **手动应用**：通过 1.3.0 UI 下载并手动确认应用超粗黑体后，`/data/system/theme/fonts/Roboto-Regular.ttf` 哈希变成 `2267c4a0…883b4`（17,797,908 字节，system:system，0444，SELinux `theme_data_file`）；生成 `.xiaoying-original-Roboto-Regular.ttf`，hash `49c8b6…`（应用前主题字体 Porsche-Sans-Ultra）。应用重开后状态显示“当前系统主题字体就是这个字体 · 已应用”。没有执行重启后的逐应用视觉验收或恢复备份操作。
+- 薄纱玻璃与雪花：两张间隔的 1280×2772 截图有 99,182 个像素变化；雪花是六条主枝+侧枝的六角形（中/近景）并缓慢旋转，远景是雪点。卡片/Dock 用 `Glass.silk`，雪片能透过半透明背景看到。Activity 暂停时停止重绘。
+- **保时捷超粗体**没有上线：未找到可再分发的官方免费许可，Porsche 官方字体为厂商专有，社区搬运/改名版本也无可核实授权；保留手机本地 Porsche 文件（49c8…），仍可预览或手动应用。上线的是合法来源的 HarmonyOS Bold/Black 与 Noto Sans CJK SC Black。
+
+### B. v1.2.2 右滑隐藏真机（2026-12-19，已授权 M332BF）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。要点：
 
@@ -84,7 +101,7 @@
 - **隐藏后锁屏/亮屏**：最终候选右滑隐藏 → 息屏 3 秒 → `measure_wake.py`；140–2578 ms 全部 active=165/policy=165/165 fixed，无灵活区间；随后 `showing=true` 锁屏。PID 未变，不依赖 Keeper 重拉。
 - **已知未解决**：从最近任务划掉 App 会触发 MIUI `SwipeUpClean` 杀进程；1.2.2 调试中多次复现“划掉后立刻锁屏，亮屏后短时/直到解锁才回到 165”。尝试亮屏广播未解决且撤回了，**不要推荐划掉最近任务**。Keeper 自动恢复仍保留，停止/强制停止行为同 1.2.1。
 
-### B. v1.2.1 退出保持真机与构建（2026-12-19，已授权 M332BF）
+### C. v1.2.1 退出保持真机与构建（2026-12-19，已授权 M332BF）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md`](evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md)。要点：
 
@@ -98,7 +115,7 @@
 - **最终候选复测**：用 Context 派生 prefs 路径、清理 lint 后再安装，重测 Back 与 Recents 划掉并保持 165 成功。手机当前已退出到桌面，固定 165，服务+root Keeper 在运行。
 - 本轮还确认了 1.2.0 的旧边界：正常 `kill -9`/重开 App 的恢复不是“退出仍保持”；MIUI 的 SwipeUpClean 不是普通 START_STICKY 能恢复的。并验证了 `am force-stop` 与 SwipeUpClean 的 `stopped=true` 可通过 exit-info description 区分。
 
-### C. v1.2.0 真机与构建（2026-12-19）
+### D. v1.2.0 真机与构建（2026-12-19）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。要点：
 
@@ -114,14 +131,14 @@
 - **停止/恢复/强杀**：停止并释放清掉 active prefs 并退出固定（到灵活模式/60Hz）；重新选 165 恢复。`kill -9` 应用进程后等 15 秒 MIUI 没自动重启，但 active prefs 保留，重开 App 自动恢复服务与 165/165。**没有设备重启测试和长时间全生命周期压力测试**。
 - 修复过程中还发现：旧候选把“息屏 activeMode 暂时读 120”误判为失败而 `retry→release()`，留下 override；已拆成 `policyConfirmed`（policy 必须固定）与 `confirmed`（交互时还要求 active==目标）并用真机复测通过。
 
-### D. v1.1.x 仓库/发布证据（保留）
+### E. v1.1.x 仓库/发布证据（保留）
 
 - 原始 APK 与交接 zip 内 `artifacts/XiaoyingTools-1.1-local-test.apk` 相同，SHA-256 `33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；旧 test 证书 `CN=Xiaoying Local Test`，私钥未提供。1.1.1 起不能与旧 1.1 测试包互相覆盖。
 - v1.1.1 正式 Release：<https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1>，tag `v1.1.1` 指向提交 `a3ffcc4`；Release run 50416069708 成功；APK SHA-256 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9`；`apksigner` 通过，证书同上 `CN=Yingge, O=Xiaoying Tools, C=CN` / `5b68…`。
 - Android CI 在 `a3ffcc4`（run 50415879126）和其后的文档提交（run 50416332989）通过；首次远端 CI 暴露 `setup-android@v3` 的 `sdkmanager tools` 失败，升级 `@v4` 及主要 actions 后稳定。
 - v1.1 初始仓库整理：本地 `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` 通过；原交接 zip 的 SHA-256 `559b3a5b83bbccb24e1948aa4819cdc80d899011ae50839a0393beadcebf3734`；初始 ZIP 无 `.git`、私钥或用户数据。
 
-### E. 上轮交接的历史实机证据（没有在本轮重跑）
+### F. 上轮交接的历史实机证据（没有在本轮重跑）
 
 - 目标机仅写 Settings 上限 165 时实际交互仍被限制 120；`service call SurfaceFlinger 1035 i32 <SF_MODE_ID>` 历史切四档成功；`refresh-range-evidence.txt` 六组范围均下限→滑动峰值上限→静止下限通过。
 - APK 1.0/1.1 曾安装启动、1.1 DEX 曾核对；这些都是上一轮陈述，本轮只复核原包哈希/签名及新版本的真机行为。
@@ -136,12 +153,15 @@
 - Keeper 是 root 权限常驻轮询（每秒一次）并调用 `am start-foreground-service`；会增加少量耗电。它按 `SwipeUpClean` 的 exit-info description 区分系统正常强制停止；其他 OEM 的 recents 清理 reason/描述不同，不能假定。没有验证设置里“强制停止”按钮（本轮用 `am force-stop`）和重启后行为。
 - “从最近任务划掉 + 立刻锁屏”在 1.2.2 仍有过渡风险（短时 active=120/policy 0–120，或解锁后才恢复）；Keeper 可在稍后重新锁定。若要保持，用户应在 App 内右滑/返回/点「隐藏到后台」，不要划最近任务。`finishAndRemoveTask()` 后任务不在最近任务里，不会被误划。
 - 字体路径、字体写入、下载哈希仍限定 M332BF；`Fonts.covers` 只是小样本。不要把刷新率跨机型能力扩大到字体。
+- 字体“应用前备份”保存的是**第一次手动应用之前的主题字体**；测试机同一时期是 Porsche（用户以前手动设过），不是出厂原字体。应用前备份不会被覆盖。`恢复应用前备份` 本次没有实际操作；重启后的全局字形也没有逐应用验收。不要把文件哈希替换成功写成所有 App 已切换字体。
+- OnlineFonts 的 HarmonyOS 字体源依赖 GitHub raw，当前网络下 8 MB 下载约一分钟；下载无断点续传，哈希不匹配会被 `Fonts.save` 拒绝。“保时捷超粗体”因没有可核实的免费再分发许可不上线；本地已有的 Porsche 字体仍能预览/手动应用。不要往在线列表塞第三方搬运文件。
+- 动态雪花是自绘 30fps 左右动画（33ms 重绘），没有测长期耗电、持续帧率或低端机表现；Activity 暂停时已停止。玻璃是半透明绘层+顶部光泽，**不是**真实背景模糊。
 - 顶部数字仍是 framework `Display.Mode` 每 450 ms 读取；`核验读数` 是 SF 快照，可能瞬时不一致。动态/固定状态消息在息屏时写“息屏保持”，交互后写“已核验”。
 - `onDestroy` 不清理 active prefs；显式停止才清。`queue` 静态与 `request` 版本号仍是并发边界，已加空 Intent 恢复和失败重试，但未做全生命周期压力测试；不要凭猜重写。
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.2.2 **正式 Release**（versionCode 6，root `pm install -r` 覆盖；数据、UID、Root 授权保持）；正式包上已用右滑隐藏到桌面（同一 PID、最近任务无小颖工具），当前 `showing=false`、焦点为 launcher、固定 165 Hz，`activeLow=activeHigh=165`，前台服务与 root Keeper 在跑，SF active/policy=165/165。
+- 手机已安装 `cn.xiaoying.tools` 1.3.0 候选（versionCode 7，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。当前字体页预览选中的是刚下载的鸿蒙粗体（未应用）；系统主题字体是此前经 UI 手动确认应用的超粗黑体（hash 2267…），`.xiaoying-original-Roboto-Regular.ttf` 备份是应用前主题 Porsche-Sans-Ultra（49c8…）。本地字库此刻有 5 个：Porsche、Before-Porsche-HarmonyOS-Bold、Noto Sans SC、超粗黑体、鸿蒙粗体；Noto Serif SC/鸿蒙特粗尚未下载验证。刷新率仍 fixed 165/165，服务/Keeper 正常。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。
