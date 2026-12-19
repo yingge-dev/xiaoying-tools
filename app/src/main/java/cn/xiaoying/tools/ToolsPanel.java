@@ -32,9 +32,13 @@ final class ToolsPanel {
   final TextView[] pathLabel = new TextView[2];
   final TextView[] meta = new TextView[2];
   final ScrollView[] listScroll = new ScrollView[2];
+
+  @SuppressWarnings("unchecked")
+  final List<Entry>[] currentEntries = new List[2];
+
   int active;
   boolean rootAccess, rootChecked, rootChecking;
-  TextView fmStatus, termSub, termOut;
+  TextView fmStatus, fmStorage, termSub, termOut;
   Glass.Button grantBtn;
   Glass.Button scriptBtn, termRun, termStop;
   EditText termInput;
@@ -78,6 +82,9 @@ final class ToolsPanel {
     fmStatus = a.txt("正在检查 Root 权限…", 12, MainActivity.MINT);
     fmStatus.setPadding(0, a.dp(3), 0, a.dp(5));
     c.addView(fmStatus);
+    fmStorage = a.txt("储存: …", 11, MainActivity.MUTED);
+    fmStorage.setPadding(0, 0, 0, a.dp(5));
+    c.addView(fmStorage);
     LinearLayout cols = a.box(false);
     cols.setBaselineAligned(false);
     for (int i = 0; i < 2; i++) {
@@ -93,6 +100,11 @@ final class ToolsPanel {
       pathLabel[p].setEllipsize(TextUtils.TruncateAt.END);
       pathLabel[p].setPadding(a.dp(6), a.dp(6), a.dp(6), a.dp(3));
       pathLabel[p].setOnClickListener(v -> setActive(p));
+      pathLabel[p].setOnLongClickListener(
+          v -> {
+            showBookmarks(p);
+            return true;
+          });
       col.addView(pathLabel[p]);
       meta[p] = a.txt("文件夹: 0  文件: 0", 10, MainActivity.MUTED);
       meta[p].setPadding(a.dp(6), 0, a.dp(6), a.dp(3));
@@ -123,6 +135,7 @@ final class ToolsPanel {
     c.addView(actions);
     a.btn(actions, "↑ 上级", this::up);
     a.btn(actions, "⇄ 切换栏", () -> setActive(active == 0 ? 1 : 0));
+    a.btn(actions, "＋ 新建", this::newEntryDialog);
     a.btn(actions, "⟳ 刷新", this::refreshBoth);
     updateStatus();
   }
@@ -186,6 +199,18 @@ final class ToolsPanel {
 
   void updateStatus() {
     if (fmStatus == null) return;
+    if (fmStorage != null) {
+      try {
+        StatFs sf = new StatFs(internal);
+        fmStorage.setText(
+            String.format(
+                Locale.CHINA,
+                "储存: %.2fG/%.2fG",
+                sf.getAvailableBytes() / 1073741824.0,
+                sf.getTotalBytes() / 1073741824.0));
+      } catch (Exception ignored) {
+      }
+    }
     for (int i = 0; i < 2; i++) {
       if (pathLabel[i] == null) continue;
       pathLabel[i].setBackground(
@@ -219,11 +244,11 @@ final class ToolsPanel {
       termSub.setText(
           String.format(
                   Locale.CHINA,
-                  "%s · %s%s",
+                  "%s · %s%s%s",
                   rootChecked ? (rootAccess ? "root" : "普通用户") : "正在检查 Root",
                   Build.MODEL,
-                  rootChecked && rootAccess ? "" : rootChecked ? " · 无 Root" : "")
-              + (termRunning ? " · 运行中" : ""));
+                  rootChecked && rootAccess ? "" : rootChecked ? " · 无 Root" : "",
+                  termRunning ? " · 运行中" : ""));
     }
   }
 
@@ -282,6 +307,64 @@ final class ToolsPanel {
   void up() {
     path[active] = parent(active, path[active]);
     refresh(active);
+  }
+
+  void newEntryDialog() {
+    new AlertDialog.Builder(a)
+        .setTitle("新建")
+        .setItems(
+            new String[] {"新建文件夹…", "新建空文件…"},
+            (d, i) -> {
+              EditText input = new EditText(a);
+              input.setSingleLine(true);
+              input.setTextColor(MainActivity.INK);
+              input.setHintTextColor(MainActivity.MUTED);
+              input.setHint(i == 0 ? "文件夹名" : "文件名");
+              input.setPadding(a.dp(18), a.dp(12), a.dp(18), a.dp(12));
+              final boolean makeDir = i == 0;
+              new AlertDialog.Builder(a)
+                  .setTitle(makeDir ? "新建文件夹" : "新建空文件")
+                  .setView(input)
+                  .setNegativeButton("取消", null)
+                  .setPositiveButton(
+                      "创建",
+                      (dd, w) -> {
+                        String name = input.getText().toString().trim();
+                        if (name.isEmpty() || name.contains("/") || name.contains("\\")) {
+                          a.toast("名称无效");
+                          return;
+                        }
+                        String dest =
+                            (path[active].endsWith("/") ? path[active] : path[active] + "/") + name;
+                        io.execute(
+                            () -> {
+                              try {
+                                String cmd = (makeDir ? "mkdir " : "touch ") + Root.quote(dest);
+                                if (rootAccess)
+                                  Root.run("[ -e " + Root.quote(dest) + " ] && exit 9; " + cmd);
+                                else {
+                                  File f = new File(dest);
+                                  if (f.exists()) throw new IOException("同名项目已存在");
+                                  if (makeDir ? !f.mkdirs() : !f.createNewFile())
+                                    throw new IOException("创建失败");
+                                }
+                                a.h.post(
+                                    () -> {
+                                      a.toast("已创建：" + name);
+                                      refresh(active);
+                                    });
+                              } catch (Exception ex) {
+                                a.h.post(
+                                    () ->
+                                        a.toast(
+                                            ex.getMessage() == null ? "创建失败" : ex.getMessage()));
+                              }
+                            });
+                      })
+                  .show();
+            })
+        .setNegativeButton("取消", null)
+        .show();
   }
 
   void refreshBoth() {
@@ -346,6 +429,7 @@ final class ToolsPanel {
             err = ex.getMessage() == null ? ex.toString() : ex.getMessage();
           }
           final String error = err;
+          currentEntries[p] = new ArrayList<>(out);
           a.h.post(
               () -> {
                 if (id != seq[p] || a.isDestroyed()) return;
@@ -420,7 +504,9 @@ final class ToolsPanel {
   void fileMenu(int pane, Entry e) {
     active = pane;
     updateStatus();
-    final String[] items = {"属性", "重命名…", "复制到另一栏", "移动到另一栏", "删除…", "运行当前脚本"};
+    final String[] items = {
+      "属性", "重命名…", "复制到另一栏", "移动到另一栏", "删除…", "运行当前脚本", "多选…", "压缩为 tar.gz", "分享路径", "加书签"
+    };
     new AlertDialog.Builder(a)
         .setTitle(e.name)
         .setItems(
@@ -431,12 +517,15 @@ final class ToolsPanel {
               else if (i == 2) transfer(pane, e, false);
               else if (i == 3) transfer(pane, e, true);
               else if (i == 4) deleteDialog(pane, e);
-              else {
+              else if (i == 5) {
                 selectedScript = e.path;
                 updateScriptLabel();
                 a.show(2);
                 runScript();
-              }
+              } else if (i == 6) multiSelect(pane);
+              else if (i == 7) compress(e);
+              else if (i == 8) sharePath(e);
+              else addBookmark(e);
             })
         .setNegativeButton("取消", null)
         .show();
@@ -445,31 +534,292 @@ final class ToolsPanel {
   void showProperties(Entry e) {
     io.execute(
         () -> {
-          String detail = null;
+          String perm = "—", owner = "—", group = "—";
+          long size = e.size, epoch = e.time;
           try {
-            if (rootAccess)
-              detail = Root.run("stat -c '%A | %s 字节 | %y | %U:%G' " + Root.quote(e.path)).trim();
+            if (rootAccess) {
+              String[] p =
+                  Root.run("stat -c '%A|%a|%s|%Y|%U|%G' " + Root.quote(e.path))
+                      .trim()
+                      .split("\\|", -1);
+              if (p.length >= 6) {
+                perm = p[0] + " (" + p[1] + ")";
+                size = Long.parseLong(p[2]);
+                epoch = Long.parseLong(p[3]) * 1000;
+                owner = p[4];
+                group = p[5];
+              } else perm = p.length > 0 ? p[0] : perm;
+            }
           } catch (Exception ignored) {
           }
-          if (detail == null || detail.isEmpty()) {
-            detail = (e.dir ? "文件夹" : "文件") + " | " + bytes(e.size);
-            if (e.time > 0)
-              detail +=
-                  " | "
-                      + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA)
-                          .format(new Date(e.time));
+          int dirs = 0, files = 0;
+          try {
+            if (e.dir) {
+              if (rootAccess) {
+                for (String s : Root.run("ls -1Ap " + Root.quote(e.path)).split("\\r?\\n")) {
+                  if (s.isEmpty()) continue;
+                  if (s.endsWith("/")) dirs++;
+                  else files++;
+                }
+              } else {
+                File[] fs = new File(e.path).listFiles();
+                if (fs != null)
+                  for (File f : fs)
+                    if (f.isDirectory()) dirs++;
+                    else files++;
+              }
+            }
+          } catch (Exception ignored) {
           }
-          final String props = detail;
+          String parent = new File(e.path).getParent();
+          if (parent == null) parent = "/";
+          if (!parent.endsWith("/")) parent += "/";
+          String date =
+              epoch > 0
+                  ? new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA)
+                      .format(new Date(epoch))
+                  : "—";
+          final String props =
+              "名称\n  "
+                  + e.name
+                  + "\n目录\n  "
+                  + parent
+                  + "\n类型\n  "
+                  + (e.dir ? "文件夹" : "文件")
+                  + "\n大小\n  "
+                  + bytes(size)
+                  + " ("
+                  + size
+                  + ")\n修改时间\n  "
+                  + date
+                  + "\n权限\n  "
+                  + perm
+                  + "\n所有者\n  "
+                  + owner
+                  + "\n用户组\n  "
+                  + group
+                  + (e.dir ? "\n文件数\n  " + files + "\n文件夹数\n  " + dirs : "");
           a.h.post(
               () -> {
                 if (a.isDestroyed()) return;
                 new AlertDialog.Builder(a)
-                    .setTitle("属性 · " + e.name)
-                    .setMessage("路径：\n" + e.path + "\n\n" + props)
+                    .setTitle("属性")
+                    .setMessage(props)
                     .setPositiveButton("关闭", null)
                     .show();
               });
         });
+  }
+
+  void compress(Entry e) {
+    io.execute(
+        () -> {
+          String parent = new File(e.path).getParent();
+          if (parent == null) parent = "/";
+          String dest = e.path + ".tar.gz";
+          try {
+            if (rootAccess)
+              Root.run(
+                  "[ -e "
+                      + Root.quote(dest)
+                      + " ] && { echo 同名压缩包已存在; exit 9; }; tar -czf "
+                      + Root.quote(dest)
+                      + " -C "
+                      + Root.quote(parent)
+                      + " "
+                      + Root.quote(e.name));
+            else {
+              if (new File(dest).exists()) throw new IOException("同名压缩包已存在");
+              java.lang.Process p =
+                  new ProcessBuilder("tar", "-czf", dest, "-C", parent, e.name)
+                      .redirectErrorStream(true)
+                      .start();
+              if (p.waitFor() != 0) throw new IOException("压缩失败");
+            }
+            a.h.post(
+                () -> {
+                  if (a.isDestroyed()) return;
+                  a.toast("已压缩：" + new File(dest).getName());
+                  refresh(active);
+                });
+          } catch (Exception ex) {
+            a.h.post(
+                () -> {
+                  if (a.isDestroyed()) return;
+                  a.toast(ex.getMessage() == null ? "压缩失败" : ex.getMessage());
+                });
+          }
+        });
+  }
+
+  void sharePath(Entry e) {
+    try {
+      Intent i =
+          new Intent(Intent.ACTION_SEND)
+              .setType("text/plain")
+              .putExtra(Intent.EXTRA_SUBJECT, e.name)
+              .putExtra(Intent.EXTRA_TEXT, e.path);
+      a.startActivity(Intent.createChooser(i, "分享路径"));
+    } catch (Exception ex) {
+      a.toast("无法打开分享：" + ex.getMessage());
+    }
+  }
+
+  void addBookmark(Entry e) {
+    Set<String> set = new HashSet<>(a.prefs.getStringSet("bookmarks", Collections.emptySet()));
+    boolean changed = set.add(e.path);
+    if (changed) a.prefs.edit().putStringSet("bookmarks", set).apply();
+    a.toast(changed ? "已加书签；长按路径栏可打开" : "已在书签中");
+  }
+
+  void showBookmarks(int pane) {
+    List<String> list = new ArrayList<>(a.prefs.getStringSet("bookmarks", Collections.emptySet()));
+    if (list.isEmpty()) {
+      a.toast("还没有书签；长按文件选「加书签」");
+      return;
+    }
+    Collections.sort(list);
+    new AlertDialog.Builder(a)
+        .setTitle("书签")
+        .setItems(
+            list.toArray(new String[0]),
+            (d, i) -> {
+              active = pane;
+              path[pane] = list.get(i);
+              updateStatus();
+              refresh(pane);
+            })
+        .setNegativeButton("取消", null)
+        .show();
+  }
+
+  void multiSelect(int pane) {
+    List<Entry> es = currentEntries[pane];
+    if (es == null || es.isEmpty()) {
+      a.toast("当前目录没有可选项目");
+      return;
+    }
+    String[] labels = new String[es.size()];
+    boolean[] checked = new boolean[es.size()];
+    for (int i = 0; i < es.size(); i++) labels[i] = (es.get(i).dir ? "▸ " : "· ") + es.get(i).name;
+    Set<String> chosen = new LinkedHashSet<>();
+    new AlertDialog.Builder(a)
+        .setTitle("多选")
+        .setMultiChoiceItems(
+            labels,
+            checked,
+            (d, i, on) -> {
+              if (on) chosen.add(es.get(i).path);
+              else chosen.remove(es.get(i).path);
+            })
+        .setPositiveButton(
+            "下一步",
+            (d, w) -> {
+              if (chosen.isEmpty()) a.toast("没有勾选项目");
+              else showBatchMenu(pane, new ArrayList<>(chosen));
+            })
+        .setNegativeButton("取消", null)
+        .show();
+  }
+
+  void showBatchMenu(int pane, List<String> chosen) {
+    new AlertDialog.Builder(a)
+        .setTitle("已选 " + chosen.size() + " 项")
+        .setItems(
+            new String[] {"删除…", "复制到另一栏", "移动到另一栏"},
+            (d, i) -> {
+              if (i == 0) batchDelete(chosen);
+              else batchTransfer(pane, chosen, i == 2);
+            })
+        .setNegativeButton("取消", null)
+        .show();
+  }
+
+  void batchDelete(List<String> chosen) {
+    new AlertDialog.Builder(a)
+        .setTitle("删除选中的 " + chosen.size() + " 项？")
+        .setMessage("将永久删除这些文件/文件夹，无法恢复。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            "删除",
+            (d, w) ->
+                io.execute(
+                    () -> {
+                      try {
+                        if (rootAccess) {
+                          StringBuilder sb = new StringBuilder("rm -rf");
+                          for (String s : chosen) sb.append(' ').append(Root.quote(s));
+                          Root.run(sb.toString());
+                        } else {
+                          List<String> cmd = new ArrayList<>();
+                          cmd.add("rm");
+                          cmd.add("-rf");
+                          cmd.addAll(chosen);
+                          if (new ProcessBuilder(cmd).start().waitFor() != 0)
+                            throw new IOException("删除失败");
+                        }
+                        a.h.post(
+                            () -> {
+                              a.toast("已删除所选项目");
+                              refreshBoth();
+                            });
+                      } catch (Exception ex) {
+                        a.h.post(() -> a.toast(ex.getMessage() == null ? "删除失败" : ex.getMessage()));
+                      }
+                    }))
+        .show();
+  }
+
+  void batchTransfer(int pane, List<String> chosen, boolean move) {
+    final String target = path[1 - pane];
+    new AlertDialog.Builder(a)
+        .setTitle((move ? "移动到另一栏？" : "复制到另一栏？"))
+        .setMessage("已选 " + chosen.size() + " 项\n→ " + target)
+        .setPositiveButton(
+            move ? "移动" : "复制",
+            (d, w) ->
+                io.execute(
+                    () -> {
+                      try {
+                        for (String src : chosen) {
+                          String dst =
+                              (target.endsWith("/") ? target : target + "/")
+                                  + new File(src).getName();
+                          if (rootAccess) {
+                            String exists =
+                                Root.run("if [ -e " + Root.quote(dst) + " ]; then echo Y; fi")
+                                    .trim();
+                            if (!exists.isEmpty()) throw new IOException("目标已有同名项目");
+                            Root.run(
+                                (move ? "mv " : "cp -r ")
+                                    + Root.quote(src)
+                                    + " "
+                                    + Root.quote(dst));
+                          } else {
+                            if (new File(dst).exists()) throw new IOException("目标已有同名项目");
+                            List<String> cmd = new ArrayList<>();
+                            cmd.add("sh");
+                            cmd.add("-c");
+                            cmd.add(
+                                (move ? "mv " : "cp -r ")
+                                    + Root.quote(src)
+                                    + " "
+                                    + Root.quote(dst));
+                            if (new ProcessBuilder(cmd).start().waitFor() != 0)
+                              throw new IOException("操作失败");
+                          }
+                        }
+                        a.h.post(
+                            () -> {
+                              a.toast(move ? "已移动所选项目" : "已复制所选项目");
+                              refreshBoth();
+                            });
+                      } catch (Exception ex) {
+                        a.h.post(() -> a.toast(ex.getMessage() == null ? "操作失败" : ex.getMessage()));
+                      }
+                    }))
+        .setNegativeButton("取消", null)
+        .show();
   }
 
   void renameDialog(int pane, Entry e) {
