@@ -20,12 +20,14 @@ public class MainActivity extends Activity {
   final ExecutorService worker = Executors.newSingleThreadExecutor();
   final Handler h = new Handler(Looper.getMainLooper());
   final Map<String, Glass.Button> choices = new LinkedHashMap<>();
-  final ScrollView[] pages = new ScrollView[2];
-  final Glass.Button[] tabs = new Glass.Button[2];
+  final View[] pages = new View[4];
+  final Glass.Button[] tabs = new Glass.Button[4];
   SharedPreferences prefs;
   TextView rate, detail, preview, name, fontStatus;
   LinearLayout content;
+  LinearLayout topBar;
   Glass.Backdrop snow;
+  ToolsPanel tools;
   int page;
   long revision = -1;
   boolean busy;
@@ -104,35 +106,54 @@ public class MainActivity extends Activity {
         (v, wi) -> {
           Insets in =
               wi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-          v.setPadding(dp(16) + in.left, in.top + dp(8), dp(16) + in.right, dp(10) + in.bottom);
+          int bottom = Math.max(in.bottom, wi.getInsets(WindowInsets.Type.ime()).bottom);
+          v.setPadding(dp(16) + in.left, in.top + dp(8), dp(16) + in.right, dp(10) + bottom);
           return wi;
         });
-    LinearLayout top = box(false);
+    topBar = box(false);
+    LinearLayout top = topBar;
     outer.addView(top, lp(-1, dp(52), 0, 0));
     ImageView icon = new ImageView(this);
     icon.setImageResource(R.drawable.icon);
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.3.3  ", 12, MUTED));
+    top.addView(txt("Android   /   1.4.0  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
     dock.setBackground(Glass.silk(this, 26));
     dock.setPadding(dp(4), dp(3), dp(4), dp(3));
     outer.addView(dock, lp(-1, -2, 0, 0));
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 4; i++) {
       final int n = i;
-      pages[i] = new ScrollView(this);
-      pages[i].setVerticalScrollBarEnabled(false);
-      content = box(true);
-      content.setGravity(Gravity.TOP);
-      content.setPadding(0, dp(8), 0, dp(4));
-      pages[i].addView(content);
-      body.addView(pages[i]);
-      if (i == 0) rates();
-      else fonts();
-      tabs[i] = btn(dock, i == 0 ? "◉   刷新率" : "Aa   字体", () -> show(n));
+      if (i == 1 || i == 2) {
+        LinearLayout pageRoot = box(true);
+        pageRoot.setGravity(Gravity.TOP);
+        pageRoot.setPadding(0, dp(6), 0, 0);
+        pages[i] = pageRoot;
+        body.addView(pageRoot);
+        if (i == 1) {
+          tools = new ToolsPanel(this);
+          tools.buildFile(pageRoot);
+        } else tools.buildTerminal(pageRoot);
+      } else {
+        ScrollView page = new ScrollView(this);
+        page.setVerticalScrollBarEnabled(false);
+        content = box(true);
+        content.setGravity(Gravity.TOP);
+        content.setPadding(0, dp(8), 0, dp(4));
+        page.addView(content);
+        pages[i] = page;
+        body.addView(page);
+        if (i == 0) rates();
+        else fonts();
+      }
+      tabs[i] =
+          btn(
+              dock,
+              i == 0 ? "◉ 刷新率" : i == 1 ? "▤ 文件管理" : i == 2 ? ">_ 终端" : "Aa 字体",
+              () -> show(n));
     }
     setContentView(root);
     show(state == null ? 0 : state.getInt("page"));
@@ -144,11 +165,14 @@ public class MainActivity extends Activity {
   }
 
   void show(int n) {
+    if (n < 0 || n > 3) n = 0;
     page = n;
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 4; i++) {
       tabs[i].style(n == i);
       pages[i].setVisibility(n == i ? View.VISIBLE : View.GONE);
     }
+    if ((n == 1 || n == 2) && tools != null) tools.onShown();
+    if (topBar != null) topBar.setVisibility(n == 1 || n == 2 ? View.GONE : View.VISIBLE);
     pages[n].setAlpha(.55f);
     pages[n].animate().alpha(1).setDuration(180).start();
   }
@@ -342,6 +366,7 @@ public class MainActivity extends Activity {
   protected void onResume() {
     super.onResume();
     if (snow != null) snow.setPaused(false);
+    if (tools != null) tools.onResume();
     h.post(tick);
   }
 
@@ -566,6 +591,7 @@ public class MainActivity extends Activity {
 
   protected void onActivityResult(int req, int code, Intent data) {
     super.onActivityResult(req, code, data);
+    if (tools != null && tools.onActivityResult(req, code, data)) return;
     if (req != 42 || code != RESULT_OK || data == null || data.getData() == null) return;
     Uri uri = data.getData();
     task(
@@ -601,6 +627,7 @@ public class MainActivity extends Activity {
   }
 
   protected void onDestroy() {
+    if (tools != null) tools.destroy();
     worker.shutdown();
     super.onDestroy();
   }

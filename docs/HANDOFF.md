@@ -1,12 +1,12 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.3.3` / `versionCode 10`；最后验证日期 2026-12-19。
+> **交接快照**：应用 `1.4.0` / `versionCode 11`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
 > 当前正式发布：[小颖工具 v1.3.3](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md`](evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md)。
 
 ## 一分钟结论
 
@@ -86,7 +86,17 @@
 
 ## 已有证据：按来源分层
 
-### 0. v1.3.3 电话 App 闪退：字体目录权限修复（2026-12-19，已授权 M332BF）
+### 0. 本轮 v1.4.0 全屏文件管理与独立终端（2026-12-19，已授权 M332BF）
+
+完整记录见 [`evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md`](evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md)。要点：
+
+- 按用户反馈把界面改为四页 Dock：`刷新率｜文件管理｜终端｜字体`；文件管理、终端各自独立全高页面，隐藏顶部品牌栏，消除了原来的固定高度小窗/大片留白。
+- 文件管理左栏固定内部存储，有 Root 时右栏根目录；无 Root 时两栏内部存储。Root 时 `su ls -1Ap` 读取任意目录，无 Root 时只允许 `/storage/emulated/0`，申请 `MANAGE_EXTERNAL_STORAGE`。两栏独立滚动、路径/计数/大小时间、↑上级/⇄切换栏/⟳刷新；点 `.sh` 可直接到终端运行。最初“内部存储/根目录”整页切换已移除。
+- 终端独立第2页：`root · M332BF`，选择 `.sh`、＋添加(.sh)、执行/停止/清屏、输出区、命令输入。Root 脚本扫描整个根目录（find maxdepth5 排除 proc/sys/dev，head200）+ 私有脚本；无 Root 只扫内部存储（walk 深度4）+私有。＋添加 可 ACTION_OPEN_DOCUMENT 导入（≤2MB）到 `files/scripts` 或新建文件；同名自动 `-2.sh`。执行用 `su -c`/`sh -c`，实时输出剥 ANSI，支持停止；停止显示 `[已停止]`，异常不再当错误。键盘 IME insets/adjustResize 已加。
+- 实测：四页 Dock 正确；文件管理左右为 `/storage/emulated/0` 与 `/`；终端选择列表可见 /data/adb/... 根目录脚本；`xy-test.sh` 与 `my-first-script.sh` 执行输出成功/退出码0；命令输入 echo XY_INPUT_OK 成功；sleep30后停止正常；新建脚本保存并执行成功。未测无 Root 分支、文件选择器完整流程及键盘截图。
+- 候选 hash `515521699058020bc0bbcfdf6f46b429803417c9a74557503b619de53dae5c82`（1.4.0/code11），19 JVM tests、lint 0/6旧warning。安装后字体仍 Porsche，刷新率165/165，电话正常。
+
+### 0.1 v1.3.3 电话 App 闪退：字体目录权限修复（2026-12-19，已授权 M332BF）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。要点：
 

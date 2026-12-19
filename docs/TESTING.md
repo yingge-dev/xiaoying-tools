@@ -125,6 +125,8 @@ Windows SDK 用 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `aapt2.exe` / `ap
 10. **正常重启恢复**：声明 `RECEIVE_BOOT_COMPLETED` 后，真实硬重启解锁，检查保存的 activeLow/High 是否自动恢复 165；1.3.1 只验证过软重启的同一 BOOT_COMPLETED 广播，硬重启待验收。不要在用户未同意时重启手机。
 11. **软重启后字形是否立即刷新**：1.3.1 未验证：两次软重启间主题文件没换。需实际在应用另一字体后点「立即生效」并对比系统界面；如果新字形仍要整机重启，应标未解决。不要提前写“已验证字体热切换”。
 12. **电话 App 闪退/字体目录权限（1.3.3）**：应用或恢复字体后检查 `ls -ld /data/system/theme/fonts` 应为 `drwxr-xr-x system system`（0755）；用 `am start -a android.intent.action.DIAL` 打开电话，确认 com.android.contacts 进程存活且 logcat 无 `FontUtil.b` NPE。若闪退，先抓 `FATAL EXCEPTION` 与 `FontUtil.b` 堆栈，再核对目录权限；不要先归因 MimosaFramework。重启/主题切换后的权限持久性未验证。
+13. **文件管理（1.4.0）**：四页 Dock 顺序为刷新率、文件管理、终端、字体；文件管理/终端应是独立全高页（不应挤在小卡片里，也不应大片留白）。文件管理左栏 `/storage/emulated/0`，有 Root 右栏 `/`，无 Root 两栏都内部存储；验证进入目录、↑ 上级不越过内部存储根、两栏独立滚动、切换当前栏/刷新。没有 Root 时验证只显示内部存储和 MANAGE_EXTERNAL_STORAGE 授权。不要拿数据文件做删除测试（本版无删除/写入操作）。
+14. **终端与脚本（1.4.0）**：进入独立终端，有 Root 应显示 `root · MODEL`。点「选择 .sh 脚本」扫描；有 Root 时确认列表包含 `/data/adb/...` 等根目录脚本，不能只看内部存储；无 Root 只扫内部存储。保存一个带 `echo XY_OK` 的脚本并执行，应实时显示 `XY_OK`/退出码 0；直接输入 `echo XY_INPUT_OK` 发送同样成功；运行 `sleep 30` 后按停止应显示 `[已停止]`，不出现 `[错误]`。＋添加 .sh 脚本要测「从文件选择…」导入和「新建脚本…」，保存后应立即选中且能被扫描到；脚本目录是应用私有 `files/scripts`，重名应变成 `-2.sh`。Activity 销毁会停止命令；未测无 Root、撤销权限和键盘弹出后的布局。
 
 ### 6.1 玻璃薄纱与动态雪花（1.3.0）
 

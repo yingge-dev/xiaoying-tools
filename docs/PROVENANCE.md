@@ -75,6 +75,11 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - `Fonts.change()` 在 mv/cmp 后 `chmod 0755 /data/system/theme/fonts`。`versionName=1.3.3`、`versionCode=10`，候选 SHA-256 `f01349798993926f4c364c4490082eb3744e32c3dc7410a68e36cdf26fa34f0b`，19 JVM tests、lint 6旧 warning。已安装到手机验证。详见 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。
 - 正式 [v1.3.3 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)（提交 `2708d1e` / tag `v1.3.3`）CI 50438457299 / Release 50438595424 成功，`XiaoyingTools-1.3.3.apk` 87,860 字节，SHA-256 `866a7e666baf7f28e0b8bf39e4a3b5b2c159dbfd4964be57a1f65d1c6f01141d`；已安装到手机，电话进程保持运行、字体目录 0755、字体/刷新率不变。
 
+## v1.4.0 的本轮改动与证据（文件管理与终端）
+
+- 按用户把文件管理、终端各自作为独立页，四页 Dock。文件管理左栏固定内部存储，右栏有 Root 时根目录、无 Root 时内部存储；两栏独立浏览，全高占满，不再整页切换根目录。终端有 `.sh` 扫描/选择、执行/停止/清屏、输出、命令输入、＋添加（导入/新建私有 `files/scripts`）；Root 时扫描整个根目录 `/`（maxdepth5、排除 /proc /sys /dev、head200）+ 私有脚本。`ToolsPanel.java` 为新增主要逻辑，MainActivity `pages` 变4个、工具页隐藏 topBar、onActivityResult 路由。
+- 实测四页、左右路径、根目录脚本列表、执行脚本与命令、停止 sleep30、新建 my-first-script.sh 并执行成功；字体 Porsche、刷新率165、电话正常。未测无 Root 分支/文件选择器完整流程/键盘状态。候选 SHA-256 `515521699058020bc0bbcfdf6f46b429803417c9a74557503b619de53dae5c82`（1.4.0/code11），19 JVM tests、lint 6旧 warning。证据 [`evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md`](evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md)。
+
 ## 证据等级
 
 | 证据 | 位置 | 能证明 | 不能证明 |

@@ -2,6 +2,14 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.4.0 — 全屏双栏文件管理 + 独立交互终端（2026-12-19）
+
+- 四页 Dock：**刷新率｜文件管理｜终端｜字体**，文件/终端页隐藏顶部品牌栏，整页占满屏幕，不再是固定高度小窗。
+- **文件管理**：左栏固定内部存储 `/storage/emulated/0`；有 Root 时右栏是根目录 `/`，没有 Root 时右栏也用内部存储。两栏独立滚动、显示路径/文件夹文件数/大小/时间，支持进入目录、上级、切换当前栏、刷新。有 Root 时通过 `su ls` 读取根目录；没有 Root 时只允许内部存储，并提供 `MANAGE_EXTERNAL_STORAGE` 授权入口。
+- **终端**（独立页面）：`root · M332BF`；选择 `.sh` 脚本、执行/停止/清屏、实时输出、底部命令输入与发送；有 Root 时脚本扫描**整个根目录**（排除 /proc /sys /dev，最多 5 层/200 条）+ 内部存储、私有脚本库；无 Root 只扫描内部存储；`＋ 添加 .sh 脚本…` 支持从文件导入或新建（保存到私有 `files/scripts`）。
+- 停止操作显示 `[已停止]` 而非错误；键盘调整布局高度（IME insets）；`versionName=1.4.0`、`versionCode=11`；19 个 JVM 测试、lint 0 error / 6 旧 warning。
+- 实机验证：四页布局、双栏左右路径/浏览、整根目录脚本可见、执行脚本与直接命令、停止 `sleep 30`、新建并执行 `my-first-script.sh` 全通过；字体 Porsche/165 不受影响。最终候选 SHA-256 `515521699058020bc0bbcfdf6f46b429803417c9a74557503b619de53dae5c82`。详见 `docs/evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md`。
+
 ## 1.3.3 — 修复电话 App 闪退：确保主题字体目录可读（2026-12-19）
 
 - **正式发布：** [小颖工具 v1.3.3](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)（`versionName=1.3.3`、`versionCode=10`）。[Release 工作流 run 50438595424](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50438595424) 成功；`XiaoyingTools-1.3.3.apk`（87,860 字节）SHA-256 `866a7e666baf7f28e0b8bf39e4a3b5b2c159dbfd4964be57a1f65d1c6f01141d`，与 `SHA256SUMS.txt` 一致；证书仍为 `5b68…`；已安装到 M332BF，电话 App 可正常打开，字体 Porsche、刷新率 165/165。
