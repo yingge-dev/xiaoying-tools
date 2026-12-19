@@ -407,7 +407,222 @@ final class ToolsPanel {
     }
     r.addView(text, a.lp(0, -2, 1, 0));
     r.setOnClickListener(v -> onEntry(pane, e, up));
+    r.setOnLongClickListener(
+        v -> {
+          if (!up) fileMenu(pane, e);
+          return true;
+        });
     return r;
+  }
+
+  void fileMenu(int pane, Entry e) {
+    active = pane;
+    updateStatus();
+    final String[] items = {"属性", "重命名…", "复制到另一栏", "移动到另一栏", "删除…", "运行当前脚本"};
+    new AlertDialog.Builder(a)
+        .setTitle(e.name)
+        .setItems(
+            items,
+            (d, i) -> {
+              if (i == 0) showProperties(e);
+              else if (i == 1) renameDialog(pane, e);
+              else if (i == 2) transfer(pane, e, false);
+              else if (i == 3) transfer(pane, e, true);
+              else if (i == 4) deleteDialog(pane, e);
+              else {
+                selectedScript = e.path;
+                updateScriptLabel();
+                a.show(2);
+                runScript();
+              }
+            })
+        .setNegativeButton("取消", null)
+        .show();
+  }
+
+  void showProperties(Entry e) {
+    io.execute(
+        () -> {
+          String detail = null;
+          try {
+            if (rootAccess)
+              detail = Root.run("stat -c '%A | %s 字节 | %y | %U:%G' " + Root.quote(e.path)).trim();
+          } catch (Exception ignored) {
+          }
+          if (detail == null || detail.isEmpty()) {
+            detail = (e.dir ? "文件夹" : "文件") + " | " + bytes(e.size);
+            if (e.time > 0)
+              detail +=
+                  " | "
+                      + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA)
+                          .format(new Date(e.time));
+          }
+          final String props = detail;
+          a.h.post(
+              () -> {
+                if (a.isDestroyed()) return;
+                new AlertDialog.Builder(a)
+                    .setTitle("属性 · " + e.name)
+                    .setMessage("路径：\n" + e.path + "\n\n" + props)
+                    .setPositiveButton("关闭", null)
+                    .show();
+              });
+        });
+  }
+
+  void renameDialog(int pane, Entry e) {
+    EditText input = new EditText(a);
+    input.setSingleLine(true);
+    input.setText(e.name);
+    input.setSelectAllOnFocus(true);
+    input.setTextColor(MainActivity.INK);
+    input.setPadding(a.dp(18), a.dp(12), a.dp(18), a.dp(12));
+    AlertDialog d =
+        new AlertDialog.Builder(a)
+            .setTitle("重命名")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("确定", null)
+            .create();
+    d.show();
+    d.getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              String n = input.getText().toString();
+              if (n.isEmpty()
+                  || n.equals(".")
+                  || n.equals("..")
+                  || n.contains("/")
+                  || n.contains("\\")) {
+                a.toast("文件名无效");
+                return;
+              }
+              if (n.equals(e.name)) {
+                d.dismiss();
+                return;
+              }
+              final String dst = e.path.substring(0, e.path.length() - e.name.length()) + n;
+              io.execute(
+                  () -> {
+                    try {
+                      if (rootAccess) {
+                        String exists =
+                            Root.run("if [ -e " + Root.quote(dst) + " ]; then echo exists; fi")
+                                .trim();
+                        if (!exists.isEmpty()) throw new IOException("同目录已有同名项目");
+                        Root.run("mv " + Root.quote(e.path) + " " + Root.quote(dst));
+                      } else {
+                        File to = new File(dst);
+                        if (to.exists()) throw new IOException("同目录已有同名项目");
+                        if (!new File(e.path).renameTo(to)) throw new IOException("重命名失败");
+                      }
+                      a.h.post(
+                          () -> {
+                            if (a.isDestroyed()) return;
+                            a.toast("已重命名：" + n);
+                            d.dismiss();
+                            refresh(pane);
+                          });
+                    } catch (Exception ex) {
+                      a.h.post(
+                          () -> {
+                            if (a.isDestroyed()) return;
+                            a.toast(ex.getMessage() == null ? "重命名失败" : ex.getMessage());
+                          });
+                    }
+                  });
+            });
+  }
+
+  void deleteDialog(int pane, Entry e) {
+    new AlertDialog.Builder(a)
+        .setTitle("删除「" + e.name + "」？")
+        .setMessage("将永久删除" + (e.dir ? "这个文件夹及其全部内容" : "这个文件") + "，无法恢复。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            "删除",
+            (d, w) ->
+                io.execute(
+                    () -> {
+                      try {
+                        if (rootAccess) Root.run("rm -rf " + Root.quote(e.path));
+                        else {
+                          java.lang.Process p =
+                              new ProcessBuilder("rm", "-rf", e.path)
+                                  .redirectErrorStream(true)
+                                  .start();
+                          if (p.waitFor() != 0) throw new IOException("删除失败");
+                        }
+                        a.h.post(
+                            () -> {
+                              if (a.isDestroyed()) return;
+                              a.toast("已删除：" + e.name);
+                              refresh(pane);
+                            });
+                      } catch (Exception ex) {
+                        a.h.post(
+                            () -> {
+                              if (a.isDestroyed()) return;
+                              a.toast(ex.getMessage() == null ? "删除失败" : ex.getMessage());
+                            });
+                      }
+                    }))
+        .show();
+  }
+
+  void transfer(int pane, Entry e, boolean move) {
+    final int other = 1 - pane;
+    final String dir = path[other];
+    final String dst = dir.endsWith("/") ? dir + e.name : dir + "/" + e.name;
+    new AlertDialog.Builder(a)
+        .setTitle((move ? "移动到另一栏？" : "复制到另一栏？"))
+        .setMessage(e.path + "\n→ " + dir)
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            move ? "移动" : "复制",
+            (d, w) ->
+                io.execute(
+                    () -> {
+                      try {
+                        String cmd =
+                            (move ? "mv " : "cp -r ") + Root.quote(e.path) + " " + Root.quote(dst);
+                        if (rootAccess) {
+                          Root.run(
+                              "if [ -e "
+                                  + Root.quote(dst)
+                                  + " ]; then echo '目标已有同名项目'; exit 9; fi; "
+                                  + cmd);
+                        } else {
+                          java.lang.Process p =
+                              new ProcessBuilder(
+                                      "sh",
+                                      "-c",
+                                      "if [ -e "
+                                          + Root.quote(dst)
+                                          + " ]; then echo '目标已有同名项目'; exit 9; fi; "
+                                          + cmd)
+                                  .redirectErrorStream(true)
+                                  .start();
+                          if (p.waitFor() != 0) throw new IOException("操作失败");
+                        }
+                        a.h.post(
+                            () -> {
+                              if (a.isDestroyed()) return;
+                              a.toast((move ? "已移动：" : "已复制：") + e.name);
+                              refreshBoth();
+                            });
+                      } catch (Exception ex) {
+                        a.h.post(
+                            () -> {
+                              if (a.isDestroyed()) return;
+                              a.toast(
+                                  ex.getMessage() == null || ex.getMessage().isEmpty()
+                                      ? "操作失败"
+                                      : ex.getMessage());
+                            });
+                      }
+                    }))
+        .show();
   }
 
   void onEntry(int pane, Entry e, boolean up) {
@@ -420,27 +635,7 @@ final class ToolsPanel {
       return;
     }
     if (e.name.toLowerCase(Locale.ROOT).endsWith(".sh")) {
-      new AlertDialog.Builder(a)
-          .setTitle("处理这个 .sh 脚本？")
-          .setMessage(e.path)
-          .setNegativeButton("取消", null)
-          .setNeutralButton(
-              "设为当前脚本",
-              (d, w) -> {
-                selectedScript = e.path;
-                updateScriptLabel();
-                a.show(2);
-                a.toast("已设为当前脚本：" + new File(e.path).getName());
-              })
-          .setPositiveButton(
-              "运行",
-              (d, w) -> {
-                selectedScript = e.path;
-                updateScriptLabel();
-                a.show(2);
-                runScript();
-              })
-          .show();
+      scriptActionDialog(e);
     } else {
       new AlertDialog.Builder(a)
           .setTitle(e.name)
@@ -448,6 +643,138 @@ final class ToolsPanel {
           .setPositiveButton("知道了", null)
           .show();
     }
+  }
+
+  void scriptActionDialog(Entry e) {
+    LinearLayout box = a.box(true);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(Gravity.TOP);
+    box.setPadding(a.dp(22), a.dp(18), a.dp(22), a.dp(4));
+    box.addView(a.bold(e.name, 20));
+    String meta = e.dir ? "文件夹" : bytes(e.size);
+    if (e.time > 0)
+      meta +=
+          " · "
+              + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+                  .format(new Date(e.time));
+    TextView sub = a.txt(meta + "\n" + e.path, 12, MainActivity.MUTED);
+    sub.setPadding(0, a.dp(6), 0, a.dp(12));
+    box.addView(sub);
+    LinearLayout row = a.box(false);
+    box.addView(row);
+    Glass.Button edit = new Glass.Button(a, "编辑", 15);
+    Glass.Button run = new Glass.Button(a, "运行", 15);
+    row.addView(edit, a.lp(0, a.dp(48), 1, 4));
+    row.addView(run, a.lp(0, a.dp(48), 1, 4));
+    AlertDialog d = new AlertDialog.Builder(a).setView(box).setNegativeButton("取消", null).create();
+    d.show();
+    edit.setOnClickListener(
+        v -> {
+          d.dismiss();
+          editScript(e);
+        });
+    run.setOnClickListener(
+        v -> {
+          d.dismiss();
+          selectedScript = e.path;
+          updateScriptLabel();
+          a.show(2);
+          runScript();
+        });
+  }
+
+  void editScript(Entry e) {
+    io.execute(
+        () -> {
+          try {
+            String text;
+            if (rootAccess) text = Root.run("cat " + Root.quote(e.path));
+            else {
+              byte[] b = new byte[(int) Math.min(e.size, 1048576) + 1];
+              try (FileInputStream in = new FileInputStream(e.path)) {
+                int n = 0, r;
+                while ((r = in.read(b, n, b.length - n)) != -1) {
+                  n += r;
+                  if (n >= 524288) throw new IOException("脚本太大，无法在编辑器打开");
+                }
+                text = new String(b, 0, n, "UTF-8");
+              }
+            }
+            if (text.length() > 524288) throw new IOException("脚本太大，无法在编辑器打开");
+            final String content = text;
+            a.h.post(() -> showEditScript(e, content));
+          } catch (Exception ex) {
+            a.h.post(() -> a.error(ex));
+          }
+        });
+  }
+
+  void showEditScript(Entry e, String text) {
+    EditText body = new EditText(a);
+    body.setText(text);
+    body.setGravity(Gravity.TOP);
+    body.setTextSize(13);
+    body.setTypeface(Typeface.MONOSPACE);
+    body.setTextColor(MainActivity.INK);
+    body.setInputType(
+        InputType.TYPE_CLASS_TEXT
+            | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+    int pad = a.dp(8);
+    body.setPadding(a.dp(22), pad, a.dp(22), pad);
+    AlertDialog d =
+        new AlertDialog.Builder(a)
+            .setTitle("编辑 · " + e.name)
+            .setView(body)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+            .create();
+    d.show();
+    d.getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              String content = body.getText().toString();
+              if (content.length() > 1048576) {
+                a.toast("脚本太大");
+                return;
+              }
+              io.execute(
+                  () -> {
+                    File tmp = new File(a.getCacheDir(), "xy-script-edit.tmp");
+                    try {
+                      try (FileOutputStream fo = new FileOutputStream(tmp)) {
+                        fo.write(content.getBytes("UTF-8"));
+                      }
+                      if (rootAccess)
+                        Root.run(
+                            "cat "
+                                + Root.quote(tmp.getAbsolutePath())
+                                + " > "
+                                + Root.quote(e.path));
+                      else {
+                        try (FileOutputStream fo = new FileOutputStream(e.path)) {
+                          fo.write(content.getBytes("UTF-8"));
+                        }
+                      }
+                      tmp.delete();
+                      a.h.post(
+                          () -> {
+                            if (a.isDestroyed()) return;
+                            d.dismiss();
+                            selectedScript = e.path;
+                            updateScriptLabel();
+                            a.toast("已保存脚本");
+                            refresh(active);
+                          });
+                    } catch (Exception ex) {
+                      a.h.post(
+                          () -> {
+                            if (a.isDestroyed()) return;
+                            a.toast(ex.getMessage() == null ? "保存失败" : ex.getMessage());
+                          });
+                    }
+                  });
+            });
   }
 
   void updateScriptLabel() {
@@ -556,10 +883,10 @@ final class ToolsPanel {
       active = 1;
       updateStatus();
       a.show(1);
-      a.toast("右栏已打开 /data/adb，点一个 .sh 文件→「设为当前脚本」");
+      a.toast("右栏已打开 /data/adb，点 .sh 文件可直接「运行」");
     } else {
       a.show(1);
-      a.toast("左栏选择内部存储里的 .sh 文件→「设为当前脚本」");
+      a.toast("左栏选择内部存储里的 .sh 文件可直接「运行」");
     }
   }
 
