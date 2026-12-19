@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.3.0  ", 12, MUTED));
+    top.addView(txt("Android   /   1.3.1  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
@@ -437,11 +437,22 @@ public class MainActivity extends Activity {
     c.addView(licenseHint);
     c =
         card(
-            "系统主题字体（仅 M332BF）", "只有在上方点「应用当前预览字体…」并确认后才会写入；写入前会备份当前主题字体" + "（不一定等于出厂字体），完成后需手动重启。");
+            "系统主题字体（仅 M332BF）",
+            "只有在上方点「应用当前预览字体…」并确认后才会写入；写入前会备份当前主题字体" + "（不一定等于出厂字体）。完成后可重启手机，或点下方「立即生效（软重启界面）…」。");
     row = box(false);
     c.addView(row);
     btn(row, "检查备份", () -> task(true, Fonts::check));
     btn(row, "恢复应用前备份", () -> confirm(true));
+    btn(c, "立即生效（软重启界面）…", this::confirmSoftRestart);
+    TextView weightHint =
+        txt(
+            "提示：全局正文建议用常规/Medium 字重；超粗/Black 字重会让小字显得过重。"
+                + "若觉得字重怪，先点「恢复应用前备份」。软重启不用重新开机，但会黑屏几秒、"
+                + "关闭所有 App 并需要重新解锁。",
+            11,
+            MUTED);
+    weightHint.setPadding(0, dp(7), 0, dp(2));
+    c.addView(weightHint);
     card(
         "导入说明",
         "支持 TTF、OTF、TTC（首个字面，含 OTC）。选择、导入或下载只切换预览，不会写入系统；"
@@ -468,6 +479,30 @@ public class MainActivity extends Activity {
         .setNegativeButton("取消", null)
         .setPositiveButton(
             restore ? "恢复" : "确认应用", (d, w) -> task(true, () -> Fonts.change(file, restore)))
+        .show();
+  }
+
+  void confirmSoftRestart() {
+    if (busy) {
+      toast("请等待当前任务结束");
+      return;
+    }
+    new AlertDialog.Builder(this)
+        .setTitle("立即生效（软重启界面）？")
+        .setMessage(
+            "将重新启动安卓系统框架（zygote），让系统界面和所有 App 重新加载字体。"
+                + "屏幕会黑几秒、所有 App 会关闭、需要重新解锁；不会关闭手机电源。"
+                + "保存的固定刷新率会在系统恢复后重新启动。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            "立即软重启",
+            (d, w) ->
+                task(
+                    true,
+                    () -> {
+                      Root.run("setprop ctl.restart zygote");
+                      return "已请求软重启，请稍候重新解锁";
+                    }))
         .show();
   }
 

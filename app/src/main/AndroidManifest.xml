@@ -3,6 +3,7 @@
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
  <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
  <application android:allowBackup="false" android:enableOnBackInvokedCallback="false" android:icon="@drawable/icon" android:label="小颖工具" android:theme="@style/AppTheme" android:usesCleartextTraffic="false" tools:ignore="UnusedAttribute">
   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
@@ -11,5 +12,8 @@
   <service android:name=".RateService" android:exported="false" android:foregroundServiceType="specialUse">
    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User initiated display refresh selection and foreground game exclusion"/>
   </service>
+  <receiver android:name=".BootReceiver" android:exported="true">
+   <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+  </receiver>
  </application>
 </manifest>

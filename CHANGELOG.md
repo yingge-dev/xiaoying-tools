@@ -2,6 +2,13 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.3.1 — 软重启让字体立即生效，重启后自动恢复刷新率（2026-12-19）
+
+- 字体页「系统主题字体」卡片新增「立即生效（软重启界面）…」按钮与确认提示：执行 `setprop ctl.restart zygote` 重启 Android 系统框架，让新写入的字体被系统和 App 重新加载；不用重启内核/关机，但会黑屏几秒、所有 App 关闭、需要重新解锁。
+- 新增 `BootReceiver`（`RECEIVE_BOOT_COMPLETED`）：检测到已保存的 `activeLow/activeHigh` 时以 `RESUME` 启动 RateService。修复软重启会把 Keeper 清掉、刷新率回到 120 的问题；实测软重启解锁后服务、Keeper 和固定 165/165 自动恢复。真正硬重启未在 1.3.1 复测。
+- 字体页补充字重提示：当前“超粗黑体”是 Noto Sans CJK SC Black（900），全局用于正文会显得过重/拥挤，建议常规/Medium 或鸿蒙粗体；如字重怪可先「恢复应用前备份」。
+- `versionName=1.3.1`，`versionCode=8`；19 个 JVM 测试通过，lint 0 error / 6 旧 warning。证据：`docs/evidence/2026-12-19-M332BF-v1.3.1-soft-restart.md`。
+
 ## 1.3.0 — 字体工作流、更多在线字体与动态雪花玻璃界面（2026-12-19）
 
 - **正式发布：** [小颖工具 v1.3.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.0)（`versionName=1.3.0`、`versionCode=7`）。[Release 工作流 run 50428734495](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50428734495) 成功；`XiaoyingTools-1.3.0.apk`（83,976 字节）SHA-256 为 `a81e9d9d9b814c64d80ce61a4019793cac2e5ef45ce24ccb5cbfc88ffc1bcdc4`，与 Release 的 `SHA256SUMS.txt` 一致；`apksigner` v2 通过、证书仍为 `5b68…` 指纹；已用 root 覆盖安装到 M332BF，字体预览/主题与刷新率状态保持。
