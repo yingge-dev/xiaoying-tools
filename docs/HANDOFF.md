@@ -4,7 +4,7 @@
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.2.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.2)；1.3.0 的发布链接/哈希在发布后更新。
+> 当前正式发布：[小颖工具 v1.3.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.0)
 >
 > 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md`](evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。
 
@@ -84,6 +84,7 @@
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md`](evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。要点：
 
+- **正式发布与构建**：`versionName=1.3.0`、`versionCode=7`，提交 `a7a5a9a` 的 tag `v1.3.0`；[Android CI run 50428649673](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50428649673) 与 [Release signed APK run 50428734495](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50428734495) 成功。Release 下载的 `XiaoyingTools-1.3.0.apk`（83,976 字节）SHA-256 `a81e9d9d9b814c64d80ce61a4019793cac2e5ef45ce24ccb5cbfc88ffc1bcdc4` 与 `SHA256SUMS.txt` 一致；`aapt2` 读到 versionCode 7 / versionName 1.3.0，`apksigner` v2 通过且证书仍为 `5b68…`。已用 root `pm install -r` 安装到手机；主题字体 hash 与备份未变，刷新率仍 165/165。
 - 候选 `versionName=1.3.0`、`versionCode=7`，最终候选 SHA-256 `80a9f2dea0bac7d0baddde121a44fef2c0bba5addc4c91f388e2402fb6e1ccdf`；19 个 JVM 测试全过，lint 0 error / 6 旧 warning。
 - 旧本地字库 3 个字体都保留。在线按钮下载 **鸿蒙粗体** 成功：`files/fonts/9aa37f…font` 8,158,924 字节、SHA-256 匹配；xPrefs selected 与名字指向“鸿蒙粗体（HarmonyOS Sans SC Bold）”；界面状态是“仅预览，尚未应用”。系统主题文件 hash 当时仍为 `2267…`（没有被自动改成鸿蒙粗体）。
 - **手动应用**：通过 1.3.0 UI 下载并手动确认应用超粗黑体后，`/data/system/theme/fonts/Roboto-Regular.ttf` 哈希变成 `2267c4a0…883b4`（17,797,908 字节，system:system，0444，SELinux `theme_data_file`）；生成 `.xiaoying-original-Roboto-Regular.ttf`，hash `49c8b6…`（应用前主题字体 Porsche-Sans-Ultra）。应用重开后状态显示“当前系统主题字体就是这个字体 · 已应用”。没有执行重启后的逐应用视觉验收或恢复备份操作。
@@ -161,7 +162,7 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.3.0 候选（versionCode 7，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。当前字体页预览选中的是刚下载的鸿蒙粗体（未应用）；系统主题字体是此前经 UI 手动确认应用的超粗黑体（hash 2267…），`.xiaoying-original-Roboto-Regular.ttf` 备份是应用前主题 Porsche-Sans-Ultra（49c8…）。本地字库此刻有 5 个：Porsche、Before-Porsche-HarmonyOS-Bold、Noto Sans SC、超粗黑体、鸿蒙粗体；Noto Serif SC/鸿蒙特粗尚未下载验证。刷新率仍 fixed 165/165，服务/Keeper 正常。
+- 手机已安装 `cn.xiaoying.tools` 1.3.0 **正式 Release**（versionCode 7，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。当前字体页预览选中的是刚下载的鸿蒙粗体（未应用）；系统主题字体是此前经 UI 手动确认应用的超粗黑体（hash 2267…），`.xiaoying-original-Roboto-Regular.ttf` 备份是应用前主题 Porsche-Sans-Ultra（49c8…）。本地字库此刻有 5 个：Porsche、Before-Porsche-HarmonyOS-Bold、Noto Sans SC、超粗黑体、鸿蒙粗体；Noto Serif SC/鸿蒙特粗尚未下载验证。刷新率仍 fixed 165/165，服务/Keeper 正常。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。

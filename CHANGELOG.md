@@ -4,6 +4,8 @@
 
 ## 1.3.0 — 字体工作流、更多在线字体与动态雪花玻璃界面（2026-12-19）
 
+- **正式发布：** [小颖工具 v1.3.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.0)（`versionName=1.3.0`、`versionCode=7`）。[Release 工作流 run 50428734495](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50428734495) 成功；`XiaoyingTools-1.3.0.apk`（83,976 字节）SHA-256 为 `a81e9d9d9b814c64d80ce61a4019793cac2e5ef45ce24ccb5cbfc88ffc1bcdc4`，与 Release 的 `SHA256SUMS.txt` 一致；`apksigner` v2 通过、证书仍为 `5b68…` 指纹；已用 root 覆盖安装到 M332BF，字体预览/主题与刷新率状态保持。
+
 - 字体页改为明确的手动两步：选择、导入或下载字体只进入本地字体库并切换预览，**不会自动应用**；Hero 区直接放「应用当前预览字体…」按钮，点击后还要在确认对话框点「确认应用」才会写入系统主题字体。
 - 重新命名备份语义为“应用前备份（不一定等于出厂字体）”。选字体会读取当前系统主题文件哈希：一致时显示“已应用”，否则显示“仅预览，尚未应用”。本地字体库沿用原有文件，不删不改名；导入继续支持 TTF / OTF / TTC（含 OTC 首字面）。
 - 在线字体新增 **鸿蒙粗体**（HarmonyOS Sans SC Bold）、**鸿蒙特粗**（HarmonyOS Sans SC Black）和 **超粗黑体**（Noto Sans CJK SC Black）；保留 Noto Sans SC / Noto Serif SC。每个源都绑定 HTTPS URL + SHA-256；HarmonyOS 字体来自 OpenHarmony 官方仓库并显示许可声明。没有上线无明确再分发许可的「保时捷超粗体」；手机本地已有的 Porsche 字体保留。

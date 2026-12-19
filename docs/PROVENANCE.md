@@ -54,6 +54,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 原“首次备份”改称应用前备份（当前测试机备份为 Porsche，不一定出厂）；`Fonts.themeHash()` 读取主题字体并显示“已应用/仅预览”。没有上线许可不明的保时捷相关字体，手机本地已有 Porsche 文件保留。
 - 界面换成 `Glass.silk` 半透明薄纱玻璃卡片 + `Glass.Backdrop` 动态六角雪花动画；未改刷新率逻辑。
 - 最终候选 `80a9f2dea0bac7d0baddde121a44fef2c0bba5addc4c91f388e2402fb6e1ccdf`（1.3.0 / versionCode 7）。M332BF 实测：下载鸿蒙粗体入库并只预览、系统主题 hash 不变；通过 UI 手动确认应用超粗黑体后主题 hash 变 2267…、备份为 49c8…（Porsche），重开显示“已应用”。19 个 JVM 测试通过，lint 0 error / 6 旧 warning。详见 [`evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md`](evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md)。
+- 正式 [v1.3.0 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.0) 的 tag 为 `v1.3.0`（提交 `a7a5a9a`），CI run 50428649673 / Release run 50428734495 成功。`XiaoyingTools-1.3.0.apk`（83,976 字节）SHA-256 `a81e9d9d9b814c64d80ce61a4019793cac2e5ef45ce24ccb5cbfc88ffc1bcdc4` 与 `SHA256SUMS.txt` 一致，`aapt2` 为 versionCode 7 / versionName 1.3.0，`apksigner` v2 通过且证书仍为 `5b68…`；已安装到 M332BF，主题字体/备份/165 状态保持。
 
 ## 证据等级
 
