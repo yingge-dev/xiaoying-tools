@@ -12,8 +12,8 @@
 
 | 范围 | 已知状态 |
 | --- | --- |
-| 源码与构建 | 标准 Gradle Wrapper 构建、19 个纯 JVM 单元测试（解析、策略判断、刷新率选项、Keeper 边界、在线字体源校验）与 Android lint 通过；1.3.2 的 Actions 链接在发布后补充。 |
-| 正式发布 | [v1.3.1 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1) 已发布，[Release 工作流 50430471773](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50430471773) 成功；1.3.2 修复字体兼容性后待发布。 |
+| 源码与构建 | 标准 Gradle Wrapper 构建、19 个纯 JVM 单元测试（解析、策略判断、刷新率选项、Keeper 边界、在线字体源校验）与 Android lint 通过；提交 `c46b6fc` 的 [Android CI 50432152779](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50432152779) 成功。 |
+| 正式发布 | [v1.3.2 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2) 已发布，[Release 工作流 50432281297](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50432281297) 成功；APK 的版本、签名证书与 SHA-256 已下载核对，并已安装到手机。 |
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
 | 固定档保持 | 1.2.0 验证了息屏/亮屏、锁屏、模拟省电 ON、模拟 SEVERE 热状态和外部改档自愈；1.2.1 增加 Keeper，可从最近任务划掉后自动拉起服务；1.2.2 新增 **右滑/返回隐藏到后台（移出最近任务，不杀进程）后锁屏 3 秒，亮屏首个采样约 140 ms 仍 fixed 165/165**；点通知栏回 App。详见[1.2.2 记录](docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。 |
 | 前台服务 | 1.2.1 增加 root shell Keeper。1.2.2 起，**右滑返回或点「隐藏到后台」会把界面隐藏到后台并移出最近任务，刷新率继续；通知栏的「打开小颖工具」或点通知正文可回来**。如果从最近任务划掉 App，MIUI 仍会杀进程，Keeper 自动恢复不能保证锁屏瞬间完全无感；请使用隐藏入口。长时间运行、快速切档、游戏/手动例外、通知权限拒绝等仍需更完整实机回归。 |
@@ -41,7 +41,7 @@
 
 ## 安装包与签名
 
-- **正式签名版（推荐）：** [XiaoyingTools-1.3.1.apk](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.3.1/XiaoyingTools-1.3.1.apk) · [SHA256SUMS.txt](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.3.1/SHA256SUMS.txt) · [Release 页面](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)。APK SHA-256：`91c42bec0dfab22093f19bd7b96fa7fa89cb59b9bfc3ce43e135984b1c70bdd2`；签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256：`5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。这是以后覆盖更新必须保持的正式签名线，`versionName=1.3.1`、`versionCode=8`。从 `v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0` 可直接升级；上一版仍在 Releases 查看。
+- **正式签名版（推荐）：** [XiaoyingTools-1.3.2.apk](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.3.2/XiaoyingTools-1.3.2.apk) · [SHA256SUMS.txt](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.3.2/SHA256SUMS.txt) · [Release 页面](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)。APK SHA-256：`e7730701ca667b17d064c4661f56b5144e1e89ca2472e8c518e7b5854c05f8f8`；签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256：`5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。这是以后覆盖更新必须保持的正式签名线，`versionName=1.3.2`、`versionCode=9`。从 `v1.3.1 / v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0` 可直接升级；上一版仍在 Releases 查看。
 - [`artifacts/XiaoyingTools-1.1-local-test.apk`](artifacts/XiaoyingTools-1.1-local-test.apk) 是上一轮留下的本机测试原包，未在本轮重写。SHA-256：`33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；可用 [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS) 核验。
 - 原测试包使用一枚临时本机证书（`CN=Xiaoying Local Test`），**对应私钥没有随交接提供**。它、CI 的 debug APK 与正式 1.1.1 的证书都不同，彼此不能覆盖安装。
 - 若要从原测试包切到其他签名版本：先**恢复已更换的主题字体**，保存需要的文件，再卸载旧测试包并全新安装。debug APK 只用于测试；长期更新必须使用固定的 release 签名，见 [`docs/RELEASING.md`](docs/RELEASING.md)。
@@ -106,7 +106,7 @@
 
 ## 发布与版本
 
-- 当前正式版本为 [`v1.3.0`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.0)，由固定发布密钥签名并已通过 Release 工作流验签；从 v1.2.2 / v1.2.1 / v1.2.0 / v1.1.1 正式版可直接升级。后续正式版必须沿用该签名线并递增 `versionCode`。
+- 当前正式版本为 [`v1.3.2`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)，由固定发布密钥签名并已通过 Release 工作流验签；从 v1.3.1 / v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0 / v1.1.1 正式版可直接升级。后续正式版必须沿用该签名线并递增 `versionCode`。
 - 推送 `main` 或 PR 时运行 `Android CI`，只产出临时 debug 包。
 - 推送形如 `v1.2` 的标签（必须等于 `v` + `versionName`）会运行 `Release signed APK`，使用四个已配置的仓库 Secrets 构建、验签并创建 GitHub Release。
 - 签名密钥不进仓库。密钥生成、备份、GitHub Secrets、版本号和回滚步骤见 [`docs/RELEASING.md`](docs/RELEASING.md)。

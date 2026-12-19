@@ -27,7 +27,7 @@
 
 ### XY-04 完成 release 签名与首个正式包（2026-12-19 技术发布完成）
 
-- **现状**：最新已发布 [v1.3.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)（`versionCode=8`），Release run 50430471773 成功；1.3.2 候选（versionCode 9）完成字体安全守卫并已安装验证，准备发布。使用同一正式密钥，正式密钥在仓库外。
+- **现状**：最新已发布 [v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)（`versionCode=9`），Release run 50432281297 成功；1.3.2 完成字体安全守卫并已安装验证。使用同一正式密钥，正式密钥在仓库外。
 - **涉及**：`docs/RELEASING.md`、`app/build.gradle.kts`、GitHub Secrets。
 - **仍需所有者**：把本机仓库外的签名备份（`.p12`、密码、证书说明）立即另行复制到密码管理器/离线介质。**不要**提交到 Git、网盘公开链接、issue 或聊天。后续版本必须沿用同一密钥并递增 `versionCode`；从旧 1.1 测试包切换需先恢复字体、再卸载重装。
 

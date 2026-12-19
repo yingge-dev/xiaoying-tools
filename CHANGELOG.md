@@ -4,6 +4,8 @@
 
 ## 1.3.2 — 修复全局字体错位/大块空白：只允许安全的 TTF 写入系统主题（2026-12-19）
 
+- **正式发布：** [小颖工具 v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)（`versionName=1.3.2`、`versionCode=9`）。[Release 工作流 run 50432281297](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50432281297) 成功；`XiaoyingTools-1.3.2.apk`（87,824 字节）SHA-256 为 `e7730701ca667b17d064c4661f56b5144e1e89ca2472e8c518e7b5854c05f8f8`，与 `SHA256SUMS.txt` 一致；签名校验通过、证书仍为 `5b68…`；已安装到 M332BF，系统字体保持 Porsche（49c8…）、刷新率仍 165/165。
+
 - 用户重启后反馈很多界面错位、字歪、大块空白。**先从应用前备份恢复 Porsche 字体并软重启**，用户确认界面恢复正常；随后检查发现 1.3.0 新加的超粗黑体是 Noto Sans CJK SC Black **OTF/CFF**，hhea ascender 为 1.16em、字形数 65535，与正常 TTF（Porsche 0.957em、HarmonyOS Bold 0.928em）差异明显。
 - `Fonts.themeBlocker()` 在应用前检查 SFNT：**OTF/CFF（OTTO）或非 TrueType glyf、斜体/倾斜、hhea 行高度量异常（ascender>1.05em、|descender|>0.42em、lineGap>0.3em）一律仅支持预览，不允许写入系统主题**。`MainActivity` 在选字体时就显示“已通过字形抽查，但不能应用…”；`ready=false` 时点应用只提示、不弹确认框，避免再次造成排版问题。
 - 从在线列表移除 **超粗黑体（NotoSansCJKsc-Black.otf）**；现在 4 个源：Noto Sans SC、Noto Serif SC、鸿蒙粗体、鸿蒙特粗（均为 TTF）。已下载到本地字库的那个 OTF 不删除，仍可预览，但界面明确阻止应用。测试断言在线源数量改为 4，仍 19 个 JVM 测试通过；lint 0 error / 6 旧 warning。

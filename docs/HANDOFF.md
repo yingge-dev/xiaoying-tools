@@ -4,7 +4,7 @@
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.3.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)；1.3.2 的发布链接/哈希在发布后更新。
+> 当前正式发布：[小颖工具 v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)
 >
 > 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。
 
@@ -92,7 +92,7 @@
 
 - 从备份恢复 Porsche：主题 hash 49c8…，备份仍 49c8…，权限 0444/system:system/`theme_data_file`；软重启后用户解锁，BootReceiver 自动拉起服务/Keeper，SF active=165、policy=165/165。用户确认字体显示正常。
 - 坏字为 Noto Sans CJK SC Black OTF（CFF、hhea 1160/-288、65535 glyphs）；正常 Porsche 与 HarmonyOS 均为 TrueType，hhea 0.957/0.928em。1.3.2 `themeBlocker()` 阻止 OTF/CFF、非 glyf、斜体/倾斜、hhea ascender>1.05em、|descender|>0.42em、lineGap>0.3em。在线源减为 4 个，移除超粗黑体。本地已下载 2267 OTF 仍可选预览但 `ready=false`；实测点击应用不弹确认框、系统 hash 仍 49c8…。
-- 1.3.2 候选 hash `9bfbf5c7509c57eb4d630d82c2ccc1de4a8c56b50453ee56bee3621ba6db5cdb`（versionCode 9，versionName 1.3.2）；19 JVM 测试、lint 6 旧 warning。还修复本地字体库弹窗 setMessage+setItems 列表不显示的 bug；实测可看到字体列表并选回 Porsche，显示“当前系统主题字体就是这个字体 · 已应用”。
+- 正式发布：tag `v1.3.2`（提交 `c46b6fc`），CI run 50432152779 / Release run 50432281297 成功；`XiaoyingTools-1.3.2.apk` 87,824 字节，SHA-256 `e7730701ca667b17d064c4661f56b5144e1e89ca2472e8c518e7b5854c05f8f8`，证书 `5b68…`，已安装到手机。候选 hash `9bfbf5c7509c57eb4d630d82c2ccc1de4a8c56b50453ee56bee3621ba6db5cdb`；19 JVM 测试、lint 6 旧 warning。还修复本地字体库弹窗 setMessage+setItems 列表不显示的 bug；实测可看到字体列表并选回 Porsche，显示“当前系统主题字体就是这个字体 · 已应用”。
 - 1.3.1 已正式发布（[Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)，run 50430471773，APK 86,536 bytes，SHA-256 `91c42bec0dfab22093f19bd7b96fa7fa89cb59b9bfc3ce43e135984b1c70bdd2`，CI 50430327056）。
 
 ### A. 本轮 v1.3.1 软重启生效与字重反馈（2026-12-19，已授权 M332BF）
@@ -187,7 +187,7 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.3.2 候选（versionCode 9，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。**系统主题字体已从备份恢复 Porsche（hash 49c8…），应用前备份同样为 49c8…；用户确认解锁后字体显示正常。** 字体页预览仍选本地超粗黑体 2267 OTF，但显示“仅支持预览”，点应用无确认框、hash 不变。本地字库 5 个：Porsche、Before-Porsche-HarmonyOS-Bold、Noto Sans SC、超粗黑体、鸿蒙粗体。刷新率 fixed 165/165，服务/Keeper 正常；当前前台是小颖工具字体页。软重启后解锁由 BootReceiver 自动拉起 RateService 已实测。
+- 手机已安装 `cn.xiaoying.tools` 1.3.2 **正式 Release**（versionCode 9，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。**系统主题字体保持 Porsche（hash 49c8…），应用前备份同样为 49c8…；用户确认解锁后字体显示正常。** 字体页预览已切回 `Porsche-Sans-Ultra.ttf`，显示“当前系统主题字体就是这个字体 · 已应用”。本地字库 6 个标签（NotoSansSC[wght].ttf、Before-Porsche-HarmonyOS-Bold.ttf、Porsche-Sans-Ultra.ttf、超粗黑体、鸿蒙粗体、鸿蒙特粗；其中超粗黑体 OTF 本地文件仍只在预览、被拦截）。刷新率 fixed 165/165，服务/Keeper 正常。软重启后解锁由 BootReceiver 自动拉起 RateService 已实测。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。
