@@ -4,8 +4,8 @@
 
 ## 当前发布状态
 
-- 当前正式版：2026-12-19 发布 [`v1.2.0`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.0)（`versionCode=4`）：[Release workflow run 50419834064](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50419834064) 成功；[Android CI run 50419631491](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50419631491) 也成功；`XiaoyingTools-1.2.0.apk` SHA-256 `523e63eb32fdb8e006dfde6d727455f88a121dc574a7e31db42445c60852e267` 与 `SHA256SUMS.txt` 一致，`apksigner` 通过，仍为同一 `5b68…` 证书；已通过 root `pm install -r` 安装到 M332BF 真机，从 v1.1.1 可直接升级。
-- 上一版：2026-12-19 发布 [`v1.1.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)（`versionCode=3`），[Release workflow run 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 成功。
+- 当前正式版：2026-12-19 发布 [`v1.2.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)（`versionCode=5`）：[Release workflow run 50423415366](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50423415366) 成功；[Android CI run 50423226374](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50423226374) 也成功；`XiaoyingTools-1.2.1.apk` SHA-256 `55eecf86417dd04d19de17d022d5636af514d00b4bb9e908178af7e30d1eb546` 与 `SHA256SUMS.txt` 一致，`apksigner` 通过，仍为同一 `5b68…` 证书；已通过 root `pm install -r` 安装到 M332BF 真机，从 v1.2.0 / v1.1.1 可直接升级，并复测退出 App 后保持。
+- 上一版：2026-12-19 发布 [`v1.2.0`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.0)（`versionCode=4`，[Release workflow run 50419834064](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50419834064) 成功）；更早为 [`v1.1.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)（`versionCode=3`，[run 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 成功）。
 - 正式签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。后续版本必须沿用同一把密钥；四个 GitHub Secrets 已配置，私钥和密码只在本机仓库外备份及加密 Secrets 中。
 - 原 1.1 测试包签名是另一条线，不能与 1.1.1 正式版互相覆盖安装。
 

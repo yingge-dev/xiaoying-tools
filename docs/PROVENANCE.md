@@ -37,6 +37,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 新增 root 侧 `Keeper` 守护：App 进程因返回退出或 MIUI `SwipeUpClean` 消失后，用保存的 `activeLow/activeHigh` 以 `RESUME` 重新拉起前台服务；按 `ApplicationExitInfo` 描述区分 SwipeUpClean 与真正强制停止，并在停止/清数据/卸载/强制停止时退出。
 - `RateService` 支持 `RESUME`、同步清除/写入偏好、先停 Keeper 再释放；重装改变 UID 后重新请求通知权限；`Log.e("XiaoyingRate", …)` 保留排错栈。修正 `Keeper.ensure` 在已有守护时误用 `exit` 导致持久 Root shell 退出的自身 bug。
 - 测试从 16 个扩到 18 个，lint 仍 0 error / 6 旧 warning。M332BF 真机验证见 [`evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md`](evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md)：Back 退出、最近任务划掉后 Keeper 自动恢复 165/165、退出后再息屏/亮屏保持、停止后不复活、am force-stop 后不复活。字体未改。
+- 正式 [v1.2.1 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1) 的 tag 为 `v1.2.1`（提交 `41a0756`），CI run 50423226374 / Release run 50423415366 成功。`XiaoyingTools-1.2.1.apk` SHA-256 `55eecf86417dd04d19de17d022d5636af514d00b4bb9e908178af7e30d1eb546` 与 `SHA256SUMS.txt` 一致，`aapt2` 为 versionCode 5 / versionName 1.2.1，`apksigner` v2 通过且证书仍为 `5b68…`；已安装到 M332BF 并复测退出保持。
 
 ## 证据等级
 

@@ -4,6 +4,8 @@
 
 ## 1.2.1 — 退出 App 后仍保持固定刷新率（2026-12-19）
 
+- **正式发布：** [小颖工具 v1.2.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)（`versionName=1.2.1`、`versionCode=5`）。[Release 工作流 run 50423415366](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50423415366) 成功；`XiaoyingTools-1.2.1.apk` SHA-256 为 `55eecf86417dd04d19de17d022d5636af514d00b4bb9e908178af7e30d1eb546`，与 Release 的 `SHA256SUMS.txt` 一致；`apksigner` v2 通过、证书仍为 `5b68…` 指纹；已从正式 Release 覆盖安装到 M332BF 并复测退出保持。
+
 - 修复“设置固定 165 Hz 后退到桌面或从最近任务划掉 App 就失效”的问题：1.2.0 只保存选择，进程被杀后需重开 App 才恢复；1.2.1 增加 root 侧 `Keeper` 守护进程，App 进程不在时自动以 `RESUME` 拉起前台服务并重新锁回已保存的 165 Hz。
 - `Keeper` 在 `/data/local/tmp/xy-keep` 以 root 权限运行，读取生效偏好；识别 MIUI 最近任务清理的 `SwipeUpClean` 退出原因，不把完全相同的 `stopped=true` 一概当成强制停止。系统真正强制停止、清除数据、卸载或点“停止并释放”后，守护进程会退出且不自动复活。
 - “停止并释放”改为先同步清除偏好、立即终止 Keeper，再释放刷新率；重新选择 165 会重新建立 Keeper。修复 `Keeper.ensure` 在已有守护时误用 `exit` 导致持久 Root shell 退出的问题。
