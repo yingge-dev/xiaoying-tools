@@ -43,6 +43,7 @@ final class ToolsPanel {
   volatile java.lang.Process termProc;
   volatile int termGen;
   volatile boolean termStopping;
+  boolean termRunning;
   boolean scanning;
 
   ToolsPanel(MainActivity activity) {
@@ -217,11 +218,12 @@ final class ToolsPanel {
     if (termSub != null) {
       termSub.setText(
           String.format(
-              Locale.CHINA,
-              "%s · %s%s",
-              rootChecked ? (rootAccess ? "root" : "普通用户") : "正在检查 Root",
-              Build.MODEL,
-              rootChecked && rootAccess ? "" : rootChecked ? " · 无 Root" : ""));
+                  Locale.CHINA,
+                  "%s · %s%s",
+                  rootChecked ? (rootAccess ? "root" : "普通用户") : "正在检查 Root",
+                  Build.MODEL,
+                  rootChecked && rootAccess ? "" : rootChecked ? " · 无 Root" : "")
+              + (termRunning ? " · 运行中" : ""));
     }
   }
 
@@ -259,11 +261,11 @@ final class ToolsPanel {
       if (path[i] == null || !path[i].startsWith(internal)) path[i] = internal;
   }
 
-  void onShown() {
+  void onShown(int page) {
     if (!rootChecked) checkRoot();
     else {
       updateStatus();
-      refreshBoth();
+      if (page == 1) refreshBoth();
     }
   }
 
@@ -1027,10 +1029,12 @@ final class ToolsPanel {
   }
 
   void setTermRunning(boolean running) {
+    termRunning = running;
     if (termStop != null) {
       termStop.setEnabled(running);
       termStop.setAlpha(running ? 1f : .4f);
     }
+    if (termSub != null) updateStatus();
   }
 
   void clearTerminal() {

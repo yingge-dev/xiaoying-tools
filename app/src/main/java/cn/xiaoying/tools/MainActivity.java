@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
       tabs[i].style(n == i);
       pages[i].setVisibility(n == i ? View.VISIBLE : View.GONE);
     }
-    if ((n == 1 || n == 2) && tools != null) tools.onShown();
+    if ((n == 1 || n == 2) && tools != null) tools.onShown(n);
     if (topBar != null) topBar.setVisibility(n == 1 || n == 2 ? View.GONE : View.VISIBLE);
     pages[n].setAlpha(.55f);
     pages[n].animate().alpha(1).setDuration(180).start();
