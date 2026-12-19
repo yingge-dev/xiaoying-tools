@@ -1,6 +1,6 @@
 # 开发路线图
 
-> 快照：2026-12-19，应用 1.3.2。按“先让工具在目标机上可靠、可恢复、可安全更新”，再扩功能排序。
+> 快照：2026-12-19，应用 1.3.3。按“先让工具在目标机上可靠、可恢复、可安全更新”，再扩功能排序。
 >
 > 用法：一次选一个任务，在 issue/PR 写明编号；完成标准不只是“代码写完”，而是对应证据齐全。未经真机测试的勾选必须改成“待验收”。复审后可修改优先级。
 
@@ -27,7 +27,7 @@
 
 ### XY-04 完成 release 签名与首个正式包（2026-12-19 技术发布完成）
 
-- **现状**：最新已发布 [v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)（`versionCode=9`），Release run 50432281297 成功；1.3.2 完成字体安全守卫并已安装验证。使用同一正式密钥，正式密钥在仓库外。
+- **现状**：最新已发布 [v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)（`versionCode=9`），Release run 50432281297 成功；1.3.3 候选（versionCode 10）修复电话字体目录权限问题并已安装验证，准备发布。使用同一正式密钥，正式密钥在仓库外。
 - **涉及**：`docs/RELEASING.md`、`app/build.gradle.kts`、GitHub Secrets。
 - **仍需所有者**：把本机仓库外的签名备份（`.p12`、密码、证书说明）立即另行复制到密码管理器/离线介质。**不要**提交到 Git、网盘公开链接、issue 或聊天。后续版本必须沿用同一密钥并递增 `versionCode`；从旧 1.1 测试包切换需先恢复字体、再卸载重装。
 
@@ -55,7 +55,7 @@
 
 ### XY-09 让版本名只有一个来源
 
-- **现状**：`MainActivity` 顶部版本号写死（当前 `Android / 1.3.2`），Gradle `versionName`、文档和 CHANGELOG 另有值。
+- **现状**：`MainActivity` 顶部版本号写死（当前 `Android / 1.3.3`），Gradle `versionName`、文档和 CHANGELOG 另有值。
 - **验收**：构建时从单一配置生成 UI 版本（注意 AGP BuildConfig 默认关闭），避免为取版本引入大依赖；保留中文界面。新增测试或构建断言保证 `versionName` 一改即同步。
 
 ### XY-10 提升游戏与前台应用识别的可解释性

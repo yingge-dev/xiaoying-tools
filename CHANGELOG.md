@@ -2,6 +2,13 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.3.3 — 修复电话 App 闪退：确保主题字体目录可读（2026-12-19）
+
+- 用户反馈“电话打开就闪退”。logcat 显示 com.android.contacts 反复 NPE：`FontUtil.b` 调用 `/data/system/theme/fonts/` 的 `File.list()` 后直接 `array-length`，而目录权限是 `drwxrwx--x system system`（0771），contacts 无法列出 → `null`。
+- 修复：`Fonts.change()`（应用字体/恢复备份都走）在 `mv`/`cmp` 之后执行 `chmod 0755 /data/system/theme/fonts`，确保字体目录可读。手机执行 chmod 后电话立即能打开（首次引导弹窗可见，contacts 进程存活），新 FATAL 消失；主题字体仍 Porsche 49c8…、刷新率 165/165。
+- MimosaFramework（NeoHyper/Mimosa hook）排查：没有联系人/字体相关 hook 或设置证据；未动它的总开关，闪退直接原因是目录不可列。
+- `versionName=1.3.3`、`versionCode=10`；19 JVM tests、lint 0 error / 6 旧 warning。证据：`docs/evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`。
+
 ## 1.3.2 — 修复全局字体错位/大块空白：只允许安全的 TTF 写入系统主题（2026-12-19）
 
 - **正式发布：** [小颖工具 v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)（`versionName=1.3.2`、`versionCode=9`）。[Release 工作流 run 50432281297](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50432281297) 成功；`XiaoyingTools-1.3.2.apk`（87,824 字节）SHA-256 为 `e7730701ca667b17d064c4661f56b5144e1e89ca2472e8c518e7b5854c05f8f8`，与 `SHA256SUMS.txt` 一致；签名校验通过、证书仍为 `5b68…`；已安装到 M332BF，系统字体保持 Porsche（49c8…）、刷新率仍 165/165。

@@ -68,6 +68,12 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 从备份恢复 Porsche 后用户确认字体正常；BootReceiver 在解锁后恢复服务/Keeper 与 165/165。新增 `Fonts.themeBlocker()`：OTF/CFF、非 TrueType glyf、斜体、hhea ascender>1.05em或|descender|>0.42em或lineGap>0.3em 只能预览；移除 Noto Sans CJK Black OTF 在线源（4 个 TTF 源），已下载本地 OTF 被禁用应用。还修复本地字体库弹窗列表不显示的 bug（去掉与 setItems 冲突的 setMessage）；实测可选回 Porsche 并显示已应用。候选 `9bfbf5c7509c57eb4d630d82c2ccc1de4a8c56b50453ee56bee3621ba6db5cdb`（1.3.2/code9），19 JVM 测试、lint 6旧 warning；真机验证已选 OTF 显示“不能应用”，点击应用无确认框、主题仍 49c8…。详见 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。
 - 正式 [v1.3.2 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)（提交 `c46b6fc` / tag `v1.3.2`）CI 50432152779 / Release 50432281297 成功，`XiaoyingTools-1.3.2.apk` 87,824 字节，SHA-256 `e7730701ca667b17d064c4661f56b5144e1e89ca2472e8c518e7b5854c05f8f8`；已替换安装到手机，主题保持 Porsche，刷新率 165/165。
 
+## v1.3.3 的本轮改动与证据（电话 App 字体目录权限修复）
+
+- 电话 App（com.android.contacts）在 11:20–11:28 共 12 次闪退；堆栈 `FontUtil.b` line18 对 `File.list()` 结果直接 `array-length`，目录 `/data/system/theme/fonts` 为 0771，contacts uid 10140 无读权限。`chmod 0755` 后电话能打开（首次引导弹窗）、进程 17112 存活、无新 FATAL，主题 hash 49c8…、刷新率 165/165 保持。
+- MimosaFramework/NeoHyper hooks 无 contacts/字体相关日志，可见开关均关，未动其设置；没有证据显示与闪退有关。
+- `Fonts.change()` 在 mv/cmp 后 `chmod 0755 /data/system/theme/fonts`。`versionName=1.3.3`、`versionCode=10`，候选 SHA-256 `f01349798993926f4c364c4490082eb3744e32c3dc7410a68e36cdf26fa34f0b`，19 JVM tests、lint 6旧 warning。已安装到手机验证。详见 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。
+
 ## 证据等级
 
 | 证据 | 位置 | 能证明 | 不能证明 |

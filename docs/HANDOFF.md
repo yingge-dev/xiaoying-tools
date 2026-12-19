@@ -1,12 +1,12 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.3.2` / `versionCode 9`；最后验证日期 2026-12-19。
+> **交接快照**：应用 `1.3.3` / `versionCode 10`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
 > 当前正式发布：[小颖工具 v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。
 
 ## 一分钟结论
 
@@ -86,7 +86,16 @@
 
 ## 已有证据：按来源分层
 
-### 0. 本轮 v1.3.2 字体排版修复（2026-12-19，已授权 M332BF）
+### 0. v1.3.3 电话 App 闪退：字体目录权限修复（2026-12-19，已授权 M332BF）
+
+完整记录见 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。要点：
+
+- 电话 App（com.android.contacts，电话包）/ `FontUtil.b()` 读取 `/data/system/theme/fonts/` 的 `File.list()` 返回 null 后直接 `array-length` → NPE。目录是 0771 system:system，contacts uid 10140 无读权限。`chmod 0755` 后电话立即能打开（首次引导弹窗）；3秒后、安装新版后进程仍存活，无新 FATAL；主题 hash 49c8…、165/165 不变。
+- MimosaFramework = NeoHyper（com.neohyper.steeings / hook.neohyper.settings）的 Mimosa hooks；日志里无 font/contacts 相关记录，设置中可见“显示”开关均关（总开关“启用修改”开）。没有证据是它导致也没有动它。
+- `Fonts.change()` 在 mv/cmp 后增加 `chmod 0755 /data/system/theme/fonts`；`versionName=1.3.3`、`versionCode=10`，候选 hash `f01349798993926f4c364c4490082eb3744e32c3dc7410a68e36cdf26fa34f0b`；19 JVM tests、lint 6旧 warning。
+- 已安装 1.3.3 候选到手机，电话 App 仍可运行、权限 0755、字体 Porsche、SF 165/165。尚未验证重启后权限是否会被厂商重置。
+
+### 0.1 v1.3.2 字体排版修复（2026-12-19，已授权 M332BF）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。要点：
 

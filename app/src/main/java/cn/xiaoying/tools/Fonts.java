@@ -193,7 +193,8 @@ final class Fonts {
     }
     cmd +=
         "cp \"$src\" $t; cmp $t \"$src\"; chown system:system $t; chmod 0444 $t; restorecon $t; ls"
-            + " -Z $t | grep -q theme_data_file; mv -f $t $f; cmp $f \"$src\"; echo XY_OK";
+            + " -Z $t | grep -q theme_data_file; mv -f $t $f; cmp $f \"$src\";"
+            + " chmod 0755 /data/system/theme/fonts; echo XY_OK";
     if (!Root.run(cmd).contains("XY_OK")) throw new IOException("文件校验未通过");
     return (restore ? "应用前备份已恢复" : "主题字体已写入并核验；尚未自动重启") + "。请手动重启手机后查看新字形。";
   }

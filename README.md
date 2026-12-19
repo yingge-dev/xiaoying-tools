@@ -6,7 +6,7 @@
 面向 Android 的 Root 工具：自动探测本机刷新率并按需固定或随触摸升降，以及备份、替换和恢复系统主题字体。刷新率已在 Xiaomi M332BF / Android 17 上实测，其他机型不再写死白名单；字体目前仍只适配 M332BF / HyperOS 的主题字体通道。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「字体」两个独立页面。
 
 > [!IMPORTANT]
-> 当前版本为 **1.3.2（versionCode 9）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
+> 当前版本为 **1.3.3（versionCode 10）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
 
 ## 当前状态
 
@@ -17,7 +17,7 @@
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
 | 固定档保持 | 1.2.0 验证了息屏/亮屏、锁屏、模拟省电 ON、模拟 SEVERE 热状态和外部改档自愈；1.2.1 增加 Keeper，可从最近任务划掉后自动拉起服务；1.2.2 新增 **右滑/返回隐藏到后台（移出最近任务，不杀进程）后锁屏 3 秒，亮屏首个采样约 140 ms 仍 fixed 165/165**；点通知栏回 App。详见[1.2.2 记录](docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。 |
 | 前台服务 | 1.2.1 增加 root shell Keeper。1.2.2 起，**右滑返回或点「隐藏到后台」会把界面隐藏到后台并移出最近任务，刷新率继续；通知栏的「打开小颖工具」或点通知正文可回来**。如果从最近任务划掉 App，MIUI 仍会杀进程，Keeper 自动恢复不能保证锁屏瞬间完全无感；请使用隐藏入口。长时间运行、快速切档、游戏/手动例外、通知权限拒绝等仍需更完整实机回归。 |
-| 字体 | 选择只切换预览，必须点「应用当前预览字体…」并确认才写入系统。**1.3.2 修复排版错位/大块空白：OTF/CFF、斜体、行高度量异常字体仅支持预览，不能应用到系统；移除「超粗黑体」OTF 在线源，保留鸿蒙粗体/鸿蒙特粗等 4 个 TTF 源。** 1.3.1 有「立即生效（软重启界面）…」软重启与 BootReceiver 恢复刷新率。已从备份恢复手机字体并确认正常；详见[1.3.2 记录](docs/evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。 |
+| 字体 | 选择只切换预览，必须点「应用当前预览字体…」并确认才写入系统；OTF/CFF、斜体、异常行高度量字体只能预览；移除「超粗黑体」OTF 源，保留 4 个 TTF 源。**1.3.3 修复电话 App 闪退：写入/恢复后把 `/data/system/theme/fonts` 设为 0755，解决 contacts 无法列目录的 NPE。** 1.3.1 有软重启与 BootReceiver。详见[1.3.3 记录](docs/evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。 |
 | 恢复 | SurfaceFlinger 的 `DebugEnhance` 标记可能残留；“停止”不保证等于恢复出厂策略，彻底恢复可能需手动重启。 |
 
 完整证据分层与已知风险见 [`docs/HANDOFF.md`](docs/HANDOFF.md)，待办见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。

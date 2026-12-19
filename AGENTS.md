@@ -24,6 +24,7 @@
 - 1.3.0 的视觉是薄纱玻璃 + 动态六角雪花（不是圆点粒子，也不是真实背景模糊）；保持文字可读、滚动跟手、动画在 Activity 暂停时停止。不要把雪花改回纯圆点，也不要因为换视觉改动刷新率/服务逻辑。
 - 1.3.1 的「立即生效（软重启界面）…」是重量级操作，必须二次确认并说明会黑屏、关闭所有 App、需重新解锁；不得自动触发。它执行 `setprop ctl.restart zygote`，不是整机重启。`BootReceiver` 在 BOOT_COMPLETED 且有 activeLow/High 时以 RESUME 启动 RateService，确保软重启/重启后固定刷新率与 Keeper 恢复；不要破坏这个恢复路径。全局正文用超粗/Black 字重要提示可能过重；不要把它写成“字体坏了”。
 - **1.3.2 字体排版安全**：只有 TrueType（glyf）字体可写入系统主题；OTF/CFF、非 glyf、斜体/倾斜、hhea 异常行高度量（ascender>1.05em、|descender|>0.42em、lineGap>0.3em）只能预览。不得删除 `Fonts.themeBlocker` 或在 `ready=false` 时允许 `Fonts.change`。不要重新加入 NotoSansCJKsc-Black.otf（已在实机导致错位/大块空白）；在线源只有 4 个 TTF。若字体事故，优先「恢复应用前备份」。
+- **1.3.3 电话闪退根因**：com.android.contacts 的 `FontUtil.b` 会直接对 `/data/system/theme/fonts/` 的 `File.list()` 做 `array-length`；目录必须可读（当前修为 0755，原来 0771 导致 NPE）。不要删掉 `Fonts.change` 里写入/恢复后的 `chmod 0755 /data/system/theme/fonts`，也不要重置成 771。MimosaFramework 是 NeoHyper 的 hook 模块；当前无证据与 contacts/字体闪退有关。
 - “停止并释放”可能仍留下灵活模式；完整恢复厂商原策略可能需手动重启。不能把 `release()` 返回成功当成恢复出厂策略。
 
 ## 真机与安全边界

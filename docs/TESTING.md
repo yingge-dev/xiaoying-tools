@@ -124,6 +124,7 @@ Windows SDK 用 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `aapt2.exe` / `ap
 9. **软重启立即生效（1.3.1，需用户明确同意）**：字体写入成功后，点「立即生效（软重启界面）…」→ 确认框应说明黑屏、所有 App 关闭、需重新解锁、不会关机。确认后执行 `setprop ctl.restart zygote`（不要自动触发）。预期只重启 Android 框架，kernel uptime 不清零；会回到锁屏。**解锁后**应收到 BOOT_COMPLETED：RateService 以 `RESUME` 自动启动，Keeper 重建，SF 恢复固定 165/165；看到 `infoAllowStartForeground` 带 `BOOT_COMPLETED`、callingUid=1000 可作证。1.3.1 的 UI 按钮未实际点，命令路径用 adb root 验证；测试前请保存进度。
 10. **正常重启恢复**：声明 `RECEIVE_BOOT_COMPLETED` 后，真实硬重启解锁，检查保存的 activeLow/High 是否自动恢复 165；1.3.1 只验证过软重启的同一 BOOT_COMPLETED 广播，硬重启待验收。不要在用户未同意时重启手机。
 11. **软重启后字形是否立即刷新**：1.3.1 未验证：两次软重启间主题文件没换。需实际在应用另一字体后点「立即生效」并对比系统界面；如果新字形仍要整机重启，应标未解决。不要提前写“已验证字体热切换”。
+12. **电话 App 闪退/字体目录权限（1.3.3）**：应用或恢复字体后检查 `ls -ld /data/system/theme/fonts` 应为 `drwxr-xr-x system system`（0755）；用 `am start -a android.intent.action.DIAL` 打开电话，确认 com.android.contacts 进程存活且 logcat 无 `FontUtil.b` NPE。若闪退，先抓 `FATAL EXCEPTION` 与 `FontUtil.b` 堆栈，再核对目录权限；不要先归因 MimosaFramework。重启/主题切换后的权限持久性未验证。
 
 ### 6.1 玻璃薄纱与动态雪花（1.3.0）
 
