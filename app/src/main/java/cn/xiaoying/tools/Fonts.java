@@ -41,6 +41,58 @@ final class Fonts {
     }
   }
 
+  /**
+   * Returns why this font should not replace the system theme font, or null when acceptable.
+   * OTF/CFF and fonts with extreme line metrics have broken HyperOS layouts in practice.
+   */
+  static String themeBlocker(File file) throws IOException {
+    try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+      long base = 0;
+      int tag = in.readInt();
+      if (tag == 0x74746366) {
+        in.seek(12);
+        base = Integer.toUnsignedLong(in.readInt());
+        in.seek(base);
+        tag = in.readInt();
+      }
+      if (tag == 0x4f54544f) return "OpenType/CFF（OTF）字体的系统主题排版不兼容，仅支持预览；请选 TTF/TrueType 字体";
+      if (tag != 0x00010000) return "字体不是 TrueType（glyf）轮廓，仅支持预览";
+      in.seek(base + 4);
+      int n = in.readUnsignedShort();
+      if (n < 1 || n > 512) return "字体目录异常，仅支持预览";
+      long head = 0, hhea = 0, os2 = 0, post = 0;
+      in.seek(base + 12);
+      for (int i = 0; i < n; i++) {
+        int t = in.readInt();
+        in.readInt();
+        long off = Integer.toUnsignedLong(in.readInt());
+        in.readInt();
+        if (t == 0x68656164) head = off;
+        else if (t == 0x68686561) hhea = off;
+        else if (t == 0x4f532f32) os2 = off;
+        else if (t == 0x706f7374) post = off;
+      }
+      if (head == 0 || hhea == 0) return "字体缺少必要度量表，仅支持预览";
+      in.seek(head + 18);
+      int upem = in.readUnsignedShort();
+      in.seek(hhea + 4);
+      short asc = in.readShort(), desc = in.readShort(), gap = in.readShort();
+      if (upem <= 0) return "字体度量异常，仅支持预览";
+      double a = asc / (double) upem, d = Math.abs(desc) / (double) upem, g = gap / (double) upem;
+      if (a > 1.05 || d > .42 || g > .3) return "字体的行高度量异常，会造成错位或大块空白；仅支持预览";
+      if (post != 0) {
+        in.seek(post + 4);
+        if (in.readInt() != 0) return "斜体字体会让全局文字变歪，仅支持预览";
+      }
+      if (os2 != 0) {
+        in.seek(os2 + 62);
+        int sel = in.readUnsignedShort();
+        if ((sel & 1) != 0 || (sel & 512) != 0) return "斜体/倾斜字体会让全局文字变歪，仅支持预览";
+      }
+    }
+    return null;
+  }
+
   static Typeface load(File file) throws Exception {
     if (!file.isFile() || file.length() < 1024 || file.length() > 83886080)
       throw new IOException("请选择有效字体，文件上限 80 MB");

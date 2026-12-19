@@ -42,15 +42,7 @@ final class OnlineFonts {
           "https://raw.githubusercontent.com/openharmony/resources/58f1bfa287d8664b0d12ecfd73666773fe820a66/fonts/HarmonyOS_Sans_SC_Black.ttf",
           "18a0245e9cb2e965f5188f4f04cdd2ae3c5970f8fec688c9ab06a42bcf14d54a",
           "HarmonyOS_Sans_SC_Black.ttf");
-  static final Source NOTO_BLACK =
-      new Source(
-          "↓  超粗黑体    /    Noto Sans CJK Black  ·  18 MB",
-          "超粗黑体（Noto Sans CJK SC Black）",
-          "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Black.otf",
-          "2267c4a0312d267dff8c0d1609948f7d949a3da8be3e126f5e2690cb9cc883b4",
-          "NotoSansCJKsc-Black.otf");
-
-  static final Source[] ALL = {NOTO_SANS, NOTO_SERIF, HARMONY_BOLD, HARMONY_BLACK, NOTO_BLACK};
+  static final Source[] ALL = {NOTO_SANS, NOTO_SERIF, HARMONY_BOLD, HARMONY_BLACK};
 
   private OnlineFonts() {}
 }

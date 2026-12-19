@@ -2,7 +2,18 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.3.2 — 修复全局字体错位/大块空白：只允许安全的 TTF 写入系统主题（2026-12-19）
+
+- 用户重启后反馈很多界面错位、字歪、大块空白。**先从应用前备份恢复 Porsche 字体并软重启**，用户确认界面恢复正常；随后检查发现 1.3.0 新加的超粗黑体是 Noto Sans CJK SC Black **OTF/CFF**，hhea ascender 为 1.16em、字形数 65535，与正常 TTF（Porsche 0.957em、HarmonyOS Bold 0.928em）差异明显。
+- `Fonts.themeBlocker()` 在应用前检查 SFNT：**OTF/CFF（OTTO）或非 TrueType glyf、斜体/倾斜、hhea 行高度量异常（ascender>1.05em、|descender|>0.42em、lineGap>0.3em）一律仅支持预览，不允许写入系统主题**。`MainActivity` 在选字体时就显示“已通过字形抽查，但不能应用…”；`ready=false` 时点应用只提示、不弹确认框，避免再次造成排版问题。
+- 从在线列表移除 **超粗黑体（NotoSansCJKsc-Black.otf）**；现在 4 个源：Noto Sans SC、Noto Serif SC、鸿蒙粗体、鸿蒙特粗（均为 TTF）。已下载到本地字库的那个 OTF 不删除，仍可预览，但界面明确阻止应用。测试断言在线源数量改为 4，仍 19 个 JVM 测试通过；lint 0 error / 6 旧 warning。
+- 同时修复「本地字体库」弹窗同时使用 `setMessage` 与 `setItems` 导致只显示说明、**字体列表不出现**的 bug；改为标准列表选择，手机实测可看到并选择「Porsche-Sans-Ultra.ttf」，状态显示“当前系统主题字体就是这个字体 · 已应用”，TTF 通过守卫。
+- 实机验证：安装 1.3.2 候选后，已选中的本地 2267… 超粗黑体显示“已通过字形抽查，但不能应用到系统：OpenType/CFF（OTF）字体的系统主题排版不兼容，仅支持预览”；点应用无确认框、不写系统；系统主题 hash 仍为恢复后的 49c8…（Porsche）。`versionName=1.3.2`、`versionCode=9`，候选 SHA-256 `9bfbf5c7509c57eb4d630d82c2ccc1de4a8c56b50453ee56bee3621ba6db5cdb`。
+- 证据：`docs/evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`。
+
 ## 1.3.1 — 软重启让字体立即生效，重启后自动恢复刷新率（2026-12-19）
+
+- **正式发布：** [小颖工具 v1.3.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)（`versionName=1.3.1`、`versionCode=8`）。[Release 工作流 run 50430471773](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50430471773) 成功；`XiaoyingTools-1.3.1.apk`（86,536 字节）SHA-256 为 `91c42bec0dfab22093f19bd7b96fa7fa89cb59b9bfc3ce43e135984b1c70bdd2`；Android CI run 50430327056 成功。
 
 - 字体页「系统主题字体」卡片新增「立即生效（软重启界面）…」按钮与确认提示：执行 `setprop ctl.restart zygote` 重启 Android 系统框架，让新写入的字体被系统和 App 重新加载；不用重启内核/关机，但会黑屏几秒、所有 App 关闭、需要重新解锁。
 - 新增 `BootReceiver`（`RECEIVE_BOOT_COMPLETED`）：检测到已保存的 `activeLow/activeHigh` 时以 `RESUME` 启动 RateService。修复软重启会把 Keeper 清掉、刷新率回到 120 的问题；实测软重启解锁后服务、Keeper 和固定 165/165 自动恢复。真正硬重启未在 1.3.1 复测。

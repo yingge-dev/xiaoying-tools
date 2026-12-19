@@ -169,7 +169,7 @@ public class CoreLogicTest {
 
   @Test
   public void onlineFontSourcesArePinnedHttpsWithUniqueHashes() {
-    assertEquals(5, OnlineFonts.ALL.length);
+    assertEquals(4, OnlineFonts.ALL.length);
     java.util.Set<String> hashes = new java.util.HashSet<>();
     for (OnlineFonts.Source s : OnlineFonts.ALL) {
       assertTrue(s.url.startsWith("https://"));
@@ -179,6 +179,5 @@ public class CoreLogicTest {
     }
     assertTrue(OnlineFonts.HARMONY_BOLD.label.contains("鸿蒙粗体"));
     assertTrue(OnlineFonts.HARMONY_BLACK.label.contains("鸿蒙特粗"));
-    assertTrue(OnlineFonts.NOTO_BLACK.label.contains("超粗黑体"));
   }
 }

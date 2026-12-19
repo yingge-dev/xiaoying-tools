@@ -61,6 +61,11 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 用户重启后反馈大多界面字重怪：系统字体是 Noto Sans CJK SC Black（900 字重），全局正文过重是字体选择所致；未确认缺字/方块。UI 增加筛选提醒，未自动更改用户字体。
 - 新增 `MainActivity.confirmSoftRestart` 与系统卡片的「立即生效（软重启界面）…」按钮，确认后执行 `setprop ctl.restart zygote`（不用整机重启；会黑屏几秒、关闭所有 App、解锁）。新增 `BootReceiver`（RECEIVE_BOOT_COMPLETED）以 RESUME 启动 RateService；修复软重启清掉 Keeper、刷新率回 120。
 - 最终候选 `ecab63bde5b0021f7961450a8de37244f998e51ba068871ff7cd225fab5b97d7`（1.3.1/versionCode 8）。实测软重启 system_server 新 PID、kernel uptime 不清零；v1.3.0 无 BootReceiver 会掉 120，v1.3.1 解锁后 BOOT_COMPLETED 自动恢复服务/Keeper/165。UI 按钮路径、软重启后实际换字体的字形刷新、真正硬重启的 BootReceiver 路径尚未完整验证。详见 [`evidence/2026-12-19-M332BF-v1.3.1-soft-restart.md`](evidence/2026-12-19-M332BF-v1.3.1-soft-restart.md)。
+- 正式 [v1.3.1 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)（提交 `c261c99` / tag `v1.3.1`）CI 50430327056 / Release 50430471773 成功，`XiaoyingTools-1.3.1.apk` 86,536 字节、SHA-256 `91c42bec0dfab22093f19bd7b96fa7fa89cb59b9bfc3ce43e135984b1c70bdd2`。**后续更正**：用户补充了错位/字歪/大块空白，1.3.2 判定问题不是单纯字重，而是 OTF/CFF 字体的排版兼容性，并已恢复 Porsche。上文“字重所致”的初步判断已被 1.3.2 证据修正。
+
+## v1.3.2 的本轮改动与证据（字体排版安全）
+
+- 从备份恢复 Porsche 后用户确认字体正常；BootReceiver 在解锁后恢复服务/Keeper 与 165/165。新增 `Fonts.themeBlocker()`：OTF/CFF、非 TrueType glyf、斜体、hhea ascender>1.05em或|descender|>0.42em或lineGap>0.3em 只能预览；移除 Noto Sans CJK Black OTF 在线源（4 个 TTF 源），已下载本地 OTF 被禁用应用。还修复本地字体库弹窗列表不显示的 bug（去掉与 setItems 冲突的 setMessage）；实测可选回 Porsche 并显示已应用。候选 `9bfbf5c7509c57eb4d630d82c2ccc1de4a8c56b50453ee56bee3621ba6db5cdb`（1.3.2/code9），19 JVM 测试、lint 6旧 warning；真机验证已选 OTF 显示“不能应用”，点击应用无确认框、主题仍 49c8…。详见 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。
 
 ## 证据等级
 
@@ -74,6 +79,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 | v1.2.2 右滑隐藏/通知返回/锁屏保持 | `docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md` | 指定候选上隐藏后同一 PID 保持、140 ms 首采样 fixed 165/165、通知返回 | 划掉最近任务+立刻锁屏的过渡、其他机型返回手势、真实发热、字体重测 |
 | v1.3.0 字体手动流程/在线鸿蒙粗体/雪花界面 | `docs/evidence/2026-12-19-M332BF-v1.3.0-fonts-snow.md` | 下载鸿蒙粗体只预览、手动确认应用超粗黑体写主题+备份、界面截图变化与 19 测试 | 重启后逐应用显示、恢复备份、系统文件选择器导入、其他 OEM、长期动画耗电 |
 | v1.3.1 软重启与 BOOT_COMPLETED 恢复 | `docs/evidence/2026-12-19-M332BF-v1.3.1-soft-restart.md` | 软重启会重启系统框架，解锁后服务/Keeper/165 自动恢复；v1.3.0 无 BootReceiver 回 120 | 软重启后新字形是否即时显示、UI 按钮实际点击、硬重启、真正缺字 |
+| v1.3.2 排版安全守卫 | `docs/evidence/2026-12-19-M332BF-v1.3.2-font-safety.md` | 从备份恢复 Porsche、用户确认字体正常；OTF 已选也不能应用、没有确认框、hash 不变；BootReceiver/165 恢复 | 其他 OTF/TTC 字体回归、软重启后新字形即时刷新、长期风险 |
 | 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
 | 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
 

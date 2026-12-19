@@ -1,12 +1,12 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.3.1` / `versionCode 8`；最后验证日期 2026-12-19。
+> **交接快照**：应用 `1.3.2` / `versionCode 9`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.3.0](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.0)；1.3.1 的发布链接/哈希在发布后更新。
+> 当前正式发布：[小颖工具 v1.3.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)；1.3.2 的发布链接/哈希在发布后更新。
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.1-soft-restart.md`](evidence/2026-12-19-M332BF-v1.3.1-soft-restart.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。
 
 ## 一分钟结论
 
@@ -16,7 +16,8 @@
 - **1.2.2 推荐的保持方式**：从 App 内右滑（系统返回手势）、按返回键，或点 Hero 区「隐藏到后台」按钮，会 `finishAndRemoveTask()` 把界面移出最近任务但**不杀进程**；通知栏新增「打开小颖工具」action，点通知正文也能返回。实测隐藏后锁屏 3 秒再唤醒，140–2578 ms 的 18 个采样全部是 fixed 165/165。通知栏入口见用户建议。
 - 选中档位写入 `SharedPreferences` 的 `activeLow` / `activeHigh`。1.2.0 只能“强杀后重开 App 恢复”；1.2.1 增加 Keeper 自动拉起，但**从最近任务划掉后立刻锁屏**的过渡仍不稳定。1.2.2 的新「隐藏到后台」是已实测稳定的路径；不要把“划掉最近任务”当作推荐退出方式。
 - **1.3.0 字体与界面**：字体工作流改为“选字体只预览；点「应用当前预览字体…」并确认才写系统”，并区分“已应用/尚未应用”；在线字体新增鸿蒙粗体、鸿蒙特粗、超粗黑体（来源均为官方 GitHub 仓库，下载有 SHA-256 校验）；没有上线无明确许可的“保时捷超粗体”，用户本地已有的 Porsche 字体保留。界面改成可透视的薄纱玻璃卡片 + 动态六角雪花背景（`Glass.silk`、`Glass.Backdrop`）。
-- **1.3.1 软重启与字重提示**：用户重启后觉得大多界面字重怪。系统字体是超粗黑体（Noto Sans CJK SC Black，900）；它本来主要用于标题，全局正文会显得过重——不是发现文件损坏/缺字证据。建议常规/Medium或鸿蒙粗体，或先恢复应用前备份。新增 `MainActivity「立即生效（软重启界面）…」`→ `setprop ctl.restart zygote`，及 `BootReceiver`（BOOT_COMPLETED）按已保存档位自动重启 RateService。软重启实测后系统重启，解锁后 BOOT_COMPLETED 使服务/Keeper/165 自动恢复；之前 v1.3.0 无 BootReceiver 时软重启会掉到 120。
+- **1.3.1 软重启与字重提示**：新增 `MainActivity「立即生效（软重启界面）…」`→ `setprop ctl.restart zygote`，及 `BootReceiver`（BOOT_COMPLETED）按已保存档位自动重启 RateService。软重启实测后系统重启，解锁后 BOOT_COMPLETED 使服务/Keeper/165 自动恢复；之前 v1.3.0 无 BootReceiver 时软重启会掉到 120。
+- **1.3.2 字体排版事故与守卫**：用户进一步报告应用超粗黑体后“好多错位、字体歪了、大块空白”。已立即从应用前备份恢复 Porsche（hash 49c8…）并软重启；用户确认字体正常，解锁后 BootReceiver 恢复 165/165。最可疑根因是 1.3.0 新加的超粗黑体 NotoSansCJKsc-Black.otf：唯一 OTF/CFF 源，hhea ascender 1.16em、glyph 数 65535。1.3.2 移除该在线源，并新增 `Fonts.themeBlocker()`：OTF/CFF、非 TrueType glyf、斜体、hhea 行高度量异常者只可预览、不能写系统；实测本地已下载 OTF 被标“不能应用”，点应用只提示，系统 hash 保持 49c8…。
 - 字体功能**仍只适配** M332BF / 当前 HyperOS 主题字体通道。不要把刷新率的通用化理解为字体也通用。
 - 1.1.1 Release 和 1.2.0 候选包均由同一把正式 release key 签名（证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`）。密钥与密码只在仓库外本地备份和 GitHub Secrets，不在仓库。
 
@@ -34,6 +35,7 @@
 - **再次反馈（1.2.2 来源）**：退出 App 后锁屏再打开仍会掉档，体验不好；用户建议“选好刷新率后右滑隐藏到后台，通知栏显示，点通知栏回到软件”。1.2.2 按此做了隐藏入口、通知返回和文案。
 - **1.3.0 来源**：刷新率暂不更新，要求修复字体板块：导入 TTF/其他格式、本地字体库保存并随时切换、必须自己手动应用而不是选择即应用；在线字体希望有鸿蒙粗体、保时捷超粗体等；随后又要求界面是玻璃拟态薄纱透明感、动态下雪背景且“雪是雪花那种”。已完成字体手动流程、鸿蒙粗体/鸿蒙特粗/超粗黑体与六角雪花背景；保时捷字体未上在线源（原因见下）。
 - **1.3.1 来源**：重启后反馈“字体好像有问题”（大多数界面字重怪/可能缺字方块），并问能否免整机重启应用全局字体。已确认用户接受软重启；加入软重启按钮、BootReceiver恢复刷新率与字重提示。用户已解锁配合验证；没有自行将已应用字体切回其它字体。
+- **1.3.2 来源**：用户补充“好多错位、字体歪了、大块空白”，要求先彻底修复字体。已先恢复 Porsche、验证解锁后 165；再加字体安全守卫并下架问题 OTF。
 
 ## 设备与适配边界
 
@@ -42,20 +44,20 @@
 - 1.2.0 `Engine` 不再检查型号/SDK/分辨率/165 档位白名单；它解析首个 `activeMode={id=… resolution=WxH …}` 与 `displayModes` 中同分辨率的条目，并兼容 `vsyncRate=` / `refreshRate=` 两种字段。模式列表至少要有 1 个可用值。
 - 刷新率切换/恢复仍使用 AOSP SurfaceFlinger 1035（固定 mode）/1036（override policy）接口，需要 Root。Android 17 AOSP 参考仍保留这两个 backdoor；部分 OEM/非 AOSP 系统可能修改或移除接口，目前只会给出错误并重试，没有专用 OEM 适配器。
 - 字体路径与 `Fonts.GUARD` 仍写死 M332BF、`/data/system/theme/fonts/Roboto-Regular.ttf` 与 `MiSansVF_Overlay.ttf` 解析关系；其他机型必须先只读采集，不可直接放宽。
-- UI 顶部标签改为 `Android / 1.3.1`，不再称 HyperOS，以匹配刷新率跨系统定位。
+- UI 顶部标签改为 `Android / 1.3.2`，不再称 HyperOS，以匹配刷新率跨系统定位。
 
 ## 源码地图与运行机制
 
 | 文件 | 职责 / 1.3.x 要点 |
 | --- | --- |
-| `MainActivity.java` | 双页界面；动态刷新率档位与 Hero 三按钮（隐藏到后台/核验读数/停止并释放）；字体页 1.3.0 改为手动两步：`select()` 只预览，`应用当前预览字体…` → 确认框才 `Fonts.change()`；在线字体由 `OnlineFonts.ALL` 生成；持有 `snow` 并在 onResume/onPause 暂停/继续。 |
+| `MainActivity.java` | 双页界面；动态刷新率档位与 Hero 三按钮；字体页 `select()` 只预览并在 1.3.2 用 `Fonts.themeBlocker()` 设置 `ready`（不兼容者不能应用）；需确认框才 `Fonts.change()`；「立即生效」调用软重启；在线字体由 `OnlineFonts.ALL` 生成；持有 `snow`。 |
 | `RateService.java` | 前台服务：选择持久化到 `xPrefs`；`START_STICKY`；空 Intent 或 `RESUME` action 读取已保存选择恢复；显式 STOP 同步清理 `activeLow/activeHigh` 并停 Keeper；错误关闭 Engine、报告并带退避重试；只在前台例外时 release。 |
 | `Keeper.java` | 1.2.1：root shell 守护脚本 `/data/local/tmp/xy-keep/keep.sh`；App 进程不在且仍有活动选择时，用 `am start-foreground-service -a cn.xiaoying.tools.RESUME` 拉起服务。识别 `SwipeUpClean` 与真正强制停止；偏好多写后由 `Context.getDataDir()` 构造路径。 |
 | `BootReceiver.java` | 1.3.1：BOOT_COMPLETED 接收器；有 activeLow/High 时以 RESUME 启动 RateService。软重启/重启后恢复刷新率、Keeper；解锁前普通应用还不收广播，所以会等到解锁后。 |
 | `Engine.java` | 持久 `su` 根 shell；`parseModes` 运行时发现模式；`lock()` 用 1035、`release()` 尽量清理；`policyConfirmed` 校验固定范围，`confirmed` 再校验 activeMode；`tick` 根据排除应用与交互时间给目标。 |
 | `RefreshOptions.java` | 纯 JVM：排序去重/过滤 30–360 Hz、按当前值兜底、生成所有两两动态组合。 |
-| `Fonts.java` | M332BF 字体事务未改核心；新增只读 `themeHash()` 用来识别“已应用”；文案改为“应用前备份（不一定等于出厂字体）”。 |
-| `OnlineFonts.java` | 1.3.0：5 个在线字体源（Noto Sans SC、Noto Serif SC、鸿蒙粗体、鸿蒙特粗、超粗黑体），含 URL、文件名、按钮名和 SHA-256。 |
+| `Fonts.java` | M332BF 字体事务；`themeHash()` 识别“已应用”；1.3.2 新增 `themeBlocker()` 拒 OTF/CFF、非 glyf、斜体、异常 hhea 行高度量。 |
+| `OnlineFonts.java` | 1.3.2：4 个在线字体源（Noto Sans SC、Noto Serif SC、鸿蒙粗体、鸿蒙特粗）；已移除超粗黑体 Noto CJK OTF。 |
 | `Root.java` | 一次性 `su -c`、30 秒超时和 shell 单引号转义。 |
 | `Glass.java` | 1.3.0：`silk()` 薄纱玻璃卡片（低 alpha 渐层、细白边、顶部光泽）；`Backdrop` 为渐变夜空 + 动态六角雪花（主枝/侧枝/旋转，约 33ms 重绘，pause 时停止）；按钮回弹/流光保留。 |
 | `Probe.java` | 历史主动实机探针，已随 `Engine.tick(checkApp,games)` 新签名更新；只能由人明确执行。 |
@@ -75,13 +77,23 @@
 
 ### 字体（1.3.0 改交互与在线来源）
 
-- 导入/下载经 `Fonts.save` 流式写 `files/fonts` 并校验 SHA-256；现有本地字体文件名和标签保持不变。TTF/OTF/TTC（含 OTC，首字面）可导入。下载列表：Noto Sans SC（`a304…`）、Noto Serif SC（`0500…`）、鸿蒙粗体（HarmonyOS Sans SC Bold，`9aa37f5e…3b6c61`，固定上游提交 `58f1bfa2…a66`）、鸿蒙特粗（SC Black，`18a0245e…14d54a`）、超粗黑体（Noto Sans CJK SC Black，`2267c4a0…883b4`）。完整 URL/哈希在 `OnlineFonts.java`。
+- 导入/下载经 `Fonts.save` 流式写 `files/fonts` 并校验 SHA-256；现有本地字体文件名和标签保持不变。TTF/OTF/TTC（含 OTC，首字面）可导入预览。1.3.2 的下载列表只有 4 个 TTF：Noto Sans SC（`a304…`）、Noto Serif SC（`0500…`）、鸿蒙粗体（HarmonyOS Sans SC Bold，`9aa37f5e…3b6c61`，固定上游提交 `58f1bfa2…a66`）、鸿蒙特粗（SC Black，`18a0245e…14d54a`）。超粗黑体 Noto Sans CJK Black OTF 已在 1.3.2 移除；本地已有文件仍可预览但会被 `themeBlocker` 阻止应用。
+- **系统主题应用白名单（1.3.2）**：只接受 TrueType glyf；`Fonts.themeBlocker()` 拒 OTF/CFF、非 glyf、斜体/倾斜、hhea ascender>1.05em、|descender|>0.42em、lineGap>0.3em。`select()` 设 `ready=false` 并显示原因，`confirm()` 只 toast；OTF 等仍可导入、预览和进入本地库，但不能 `Fonts.change`。不要把这一层守卫删掉。
 - **选择/导入/下载只会 `select()` 预览，不改系统字体。** 需点「应用当前预览字体…」和确认框「确认应用」才调用 `Fonts.change(file,false)`。`select()` 通过 `Fonts.themeHash()` 读取当前主题字体 SHA-256：与预览文件名哈希相同显示“已应用”，否则显示“仅预览，尚未应用”。所有相关按钮和说明已同步。
 - 原来的“首次备份”改称“应用前备份”：`Fonts.change` 首次真正应用前若没有备份，会备份**当时的主题字体**（可能是用户之前手动设置的字体，不一定出厂）。首次备份不被覆盖；`恢复应用前备份` 是唯一的恢复入口。当前测试机备份是手动应用前主题字体 Porsche-Sans-Ultra（49c8…），不是出厂原字体。不要把它写成出厂备份。
 - HarmonyOS Sans 字体按 HarmonyOS Sans Fonts License Agreement 使用（未修改、保留版权/许可提示、在 UI 在线字体卡片显示声明），官方来源与许可在 `docs/SOURCES.md`；“保时捷超粗体”没有可核实的官方免费再分发许可，**未加入在线源**。不要私自添加第三方搬运字体。
 - 视觉：`MainActivity.card`/Dock 用 `Glass.silk`；`Glass.Backdrop` 动画画出 52 个远景雪点、56 个中景雪花、18 个近景雪花（六条主枝+侧枝、旋转、轻微闪烁）。Activity.onPause 暂停，onResume 继续；30fps 左右。它为绘制效果，并非真实背景模糊。
 
 ## 已有证据：按来源分层
+
+### 0. 本轮 v1.3.2 字体排版修复（2026-12-19，已授权 M332BF）
+
+完整记录见 [`evidence/2026-12-19-M332BF-v1.3.2-font-safety.md`](evidence/2026-12-19-M332BF-v1.3.2-font-safety.md)。要点：
+
+- 从备份恢复 Porsche：主题 hash 49c8…，备份仍 49c8…，权限 0444/system:system/`theme_data_file`；软重启后用户解锁，BootReceiver 自动拉起服务/Keeper，SF active=165、policy=165/165。用户确认字体显示正常。
+- 坏字为 Noto Sans CJK SC Black OTF（CFF、hhea 1160/-288、65535 glyphs）；正常 Porsche 与 HarmonyOS 均为 TrueType，hhea 0.957/0.928em。1.3.2 `themeBlocker()` 阻止 OTF/CFF、非 glyf、斜体/倾斜、hhea ascender>1.05em、|descender|>0.42em、lineGap>0.3em。在线源减为 4 个，移除超粗黑体。本地已下载 2267 OTF 仍可选预览但 `ready=false`；实测点击应用不弹确认框、系统 hash 仍 49c8…。
+- 1.3.2 候选 hash `9bfbf5c7509c57eb4d630d82c2ccc1de4a8c56b50453ee56bee3621ba6db5cdb`（versionCode 9，versionName 1.3.2）；19 JVM 测试、lint 6 旧 warning。还修复本地字体库弹窗 setMessage+setItems 列表不显示的 bug；实测可看到字体列表并选回 Porsche，显示“当前系统主题字体就是这个字体 · 已应用”。
+- 1.3.1 已正式发布（[Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.1)，run 50430471773，APK 86,536 bytes，SHA-256 `91c42bec0dfab22093f19bd7b96fa7fa89cb59b9bfc3ce43e135984b1c70bdd2`，CI 50430327056）。
 
 ### A. 本轮 v1.3.1 软重启生效与字重反馈（2026-12-19，已授权 M332BF）
 
@@ -175,7 +187,7 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.3.1 候选（versionCode 8，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。字体页预览选中的/系统主题字体仍是超粗黑体（hash 2267…），`.xiaoying-original-Roboto-Regular.ttf` 备份是应用前主题 Porsche-Sans-Ultra（49c8…）。本地字库 5 个：Porsche、Before-Porsche-HarmonyOS-Bold、Noto Sans SC、超粗黑体、鸿蒙粗体。刚做软重启并由用户解锁；BootReceiver 已自动恢复服务，当前前台是用户打开的抖音，前台服务 PID 14006、Keeper 14217、SF active/policy=165/165。**未擅自恢复字体**；用户说字重怪时建议试「恢复应用前备份」或鸿蒙粗体 + 「立即生效」。
+- 手机已安装 `cn.xiaoying.tools` 1.3.2 候选（versionCode 9，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。**系统主题字体已从备份恢复 Porsche（hash 49c8…），应用前备份同样为 49c8…；用户确认解锁后字体显示正常。** 字体页预览仍选本地超粗黑体 2267 OTF，但显示“仅支持预览”，点应用无确认框、hash 不变。本地字库 5 个：Porsche、Before-Porsche-HarmonyOS-Bold、Noto Sans SC、超粗黑体、鸿蒙粗体。刷新率 fixed 165/165，服务/Keeper 正常；当前前台是小颖工具字体页。软重启后解锁由 BootReceiver 自动拉起 RateService 已实测。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。

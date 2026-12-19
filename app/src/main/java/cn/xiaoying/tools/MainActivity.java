@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.3.1  ", 12, MUTED));
+    top.addView(txt("Android   /   1.3.2  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
@@ -424,7 +424,7 @@ public class MainActivity extends Activity {
         txt("选择、导入或下载只会保存到本地字体库并切换预览，不会自动应用。" + "只有点「应用当前预览字体…」并再次确认后，才会写入系统主题字体。", 11, MUTED);
     applyHint.setPadding(0, dp(8), 0, dp(2));
     c.addView(applyHint);
-    c = card("在线字体", "Google Fonts / OpenHarmony / Noto CJK · 下载后进入本地字体库，仅预览，不会自动应用");
+    c = card("在线字体", "Google Fonts / OpenHarmony · 下载后进入本地字体库，仅预览，不会自动应用");
     for (OnlineFonts.Source f : OnlineFonts.ALL) btn(c, f.button, () -> download(f));
     TextView licenseHint =
         txt(
@@ -455,15 +455,16 @@ public class MainActivity extends Activity {
     c.addView(weightHint);
     card(
         "导入说明",
-        "支持 TTF、OTF、TTC（首个字面，含 OTC）。选择、导入或下载只切换预览，不会写入系统；"
-            + "仅“应用当前预览字体…”并确认后才替换。部分应用使用自带字体。请选择可信来源，"
-            + "切换主题或卸载工具前请先恢复备份。");
+        "支持 TTF、OTF、TTC（首个字面，含 OTC）预览。只有 TrueType（glyf、通常为 TTF）字体"
+            + "可以应用到系统主题；OTF/CFF、斜体或行高度量异常的字体仅支持预览，避免系统文字错位/"
+            + "大块空白。选择、导入或下载不写系统；仅“应用当前预览字体…”并确认后才替换。"
+            + "部分应用使用自带字体。请选择可信来源，切换主题或卸载工具前请先恢复备份。");
   }
 
   void confirm(boolean restore) {
     if (busy) return;
     if (!restore && (!ready || selected == null)) {
-      toast("先选择通过字形检查的字体");
+      toast("先选择可应用到系统的 TTF/TrueType 字体（OTF/CFF 等仅支持预览）");
       return;
     }
     File file = selected;
@@ -518,8 +519,8 @@ public class MainActivity extends Activity {
       names[i] = prefs.getString(fs[i].getPath(), "本地字体 " + (i + 1));
     new AlertDialog.Builder(this)
         .setTitle("本地字体库 · 仅预览")
-        .setMessage("点一项只会切换预览，不会写入系统字体。要应用请回页面点「应用当前预览字体…」并确认。")
         .setItems(names, (d, n) -> load(fs[n], names[n]))
+        .setNegativeButton("关闭", null)
         .show();
   }
 
@@ -530,16 +531,18 @@ public class MainActivity extends Activity {
   String select(File f, String title) throws Exception {
     Typeface tf = Fonts.load(f);
     boolean ok = Fonts.covers(f, tf);
+    String blocker = ok ? Fonts.themeBlocker(f) : null;
     prefs.edit().putString("selected", f.getPath()).putString(f.getPath(), title).apply();
     h.post(
         () -> {
           if (isDestroyed()) return;
           selected = f;
-          ready = ok;
+          ready = ok && blocker == null;
           name.setText(String.format(Locale.CHINA, "当前预览 · %s", title));
           preview.setTypeface(tf);
         });
     if (!ok) return "样本缺字或使用回退字形 · 仅预览，不能应用";
+    if (blocker != null) return "已通过字形抽查，但不能应用到系统：" + blocker;
     if (f.getName().equals(Fonts.themeHash() + ".font")) return "当前系统主题字体就是这个字体 · 已应用";
     return "中英文字形抽查通过 · 仅预览，尚未应用（需手动点「应用当前预览字体…」）";
   }
