@@ -1,19 +1,20 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.2.1` / `versionCode 5`；最后验证日期 2026-12-19。
+> **交接快照**：应用 `1.2.2` / `versionCode 6`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.2.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)
+> 当前正式发布：[小颖工具 v1.2.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)；1.2.2 的发布链接/哈希在发布后更新。
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md`](evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。
 
 ## 一分钟结论
 
 - 刷新率不再写死 Xiaomi M332BF：1.2.0 从系统显示模式实时读取本机支持的刷新率，界面生成对应固定档与动态组合；`Engine` 从 `dumpsys SurfaceFlinger` 解析当前分辨率的模式 ID。**仅 M332BF / Android 17 已实机验证**；其他手机/系统需要在保留 SurfaceFlinger 固定模式接口的前提下自动探测，尚未逐机验证。
 - **固定档保持已修复（M332BF 真机）**：固定 165 Hz 后，息屏/亮屏、亮屏后仍在锁屏界面、系统 Battery Saver ON、模拟 SEVERE 热状态、外部强制改为 60 Hz 后，均保持或自动恢复到 165 Hz 固定范围。服务不再因锁屏、省电、温控而释放；外部改档会被自动纠回。
 - **退出 App 后也要保持（1.2.1 新增，用户随后明确的要求）**：按 Back 到桌面、从最近任务划掉 App 后，固定 165 Hz 仍要生效，不能以“重新打开 App 自动恢复”代替。1.2.1 新增 root 侧 Keeper 守护进程：MIUI 用 `SwipeUpClean` 杀进程后约 3.5 秒内自动拉起服务并重新核验 165/165；再息屏/亮屏仍是 165/165。“停止并释放”和系统强制停止后不再复活。
-- 选中档位写入 `SharedPreferences` 的 `activeLow` / `activeHigh`。1.2.0 曾只能做到“强杀后重开 App 恢复”；该结论现在是 1.2.0 的历史边界，1.2.1 已由 Keeper 解决退出后的保持。
+- **1.2.2 推荐的保持方式**：从 App 内右滑（系统返回手势）、按返回键，或点 Hero 区「隐藏到后台」按钮，会 `finishAndRemoveTask()` 把界面移出最近任务但**不杀进程**；通知栏新增「打开小颖工具」action，点通知正文也能返回。实测隐藏后锁屏 3 秒再唤醒，140–2578 ms 的 18 个采样全部是 fixed 165/165。通知栏入口见用户建议。
+- 选中档位写入 `SharedPreferences` 的 `activeLow` / `activeHigh`。1.2.0 只能“强杀后重开 App 恢复”；1.2.1 增加 Keeper 自动拉起，但**从最近任务划掉后立刻锁屏**的过渡仍不稳定。1.2.2 的新「隐藏到后台」是已实测稳定的路径；不要把“划掉最近任务”当作推荐退出方式。
 - 字体功能**仍只适配** M332BF / 当前 HyperOS 主题字体通道，1.1 的临时文件前缀与固定下载哈希修复仍待完整真机验收。不要把刷新率的通用化理解为字体也通用。
 - 1.1.1 Release 和 1.2.0 候选包均由同一把正式 release key 签名（证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`）。密钥与密码只在仓库外本地备份和 GitHub Secrets，不在仓库。
 
@@ -28,6 +29,7 @@
 - 刷新率适配要扩展到其他系统/手机，不能只支持 M332BF。
 - 已实机验证的策略：锁屏/息屏、省电模式、SEVERE 热状态不再自动取消固定档位；前台例外仍可按既有产品逻辑让出，退出后恢复。
 - **后续明确纠正**：“设置了固定 165 然后我把软件退出了，还是可以保持，而不是会失效。” 这里“退出”包括返回键/从最近任务划掉，不是“下次打开 App 恢复”；1.2.1 已按此实现并实测。
+- **再次反馈（1.2.2 来源）**：退出 App 后锁屏再打开仍会掉档，体验不好；用户建议“选好刷新率后右滑隐藏到后台，通知栏显示，点通知栏回到软件”。1.2.2 按此做了隐藏入口、通知返回和文案。
 
 ## 设备与适配边界
 
@@ -36,13 +38,13 @@
 - 1.2.0 `Engine` 不再检查型号/SDK/分辨率/165 档位白名单；它解析首个 `activeMode={id=… resolution=WxH …}` 与 `displayModes` 中同分辨率的条目，并兼容 `vsyncRate=` / `refreshRate=` 两种字段。模式列表至少要有 1 个可用值。
 - 刷新率切换/恢复仍使用 AOSP SurfaceFlinger 1035（固定 mode）/1036（override policy）接口，需要 Root。Android 17 AOSP 参考仍保留这两个 backdoor；部分 OEM/非 AOSP 系统可能修改或移除接口，目前只会给出错误并重试，没有专用 OEM 适配器。
 - 字体路径与 `Fonts.GUARD` 仍写死 M332BF、`/data/system/theme/fonts/Roboto-Regular.ttf` 与 `MiSansVF_Overlay.ttf` 解析关系；其他机型必须先只读采集，不可直接放宽。
-- UI 顶部标签改为 `Android / 1.2.1`，不再称 HyperOS，以匹配刷新率跨系统定位。
+- UI 顶部标签改为 `Android / 1.2.2`，不再称 HyperOS，以匹配刷新率跨系统定位。
 
 ## 源码地图与运行机制
 
 | 文件 | 职责 / 1.2.x 要点 |
 | --- | --- |
-| `MainActivity.java` | 双页界面；用 `Display.getSupportedModes()` 取当前分辨率的刷新率，`RefreshOptions` 生成固定档/所有动态组合；启动时从 `activeLow/activeHigh` 自动恢复服务；底部卡片标题“刷新率说明”。 |
+| `MainActivity.java` | 双页界面；用 `Display.getSupportedModes()` 取当前分辨率的刷新率，`RefreshOptions` 生成固定档/所有动态组合；启动时从 `activeLow/activeHigh` 自动恢复服务；底部卡片标题“刷新率说明”；1.2.2 Hero 三按钮（隐藏到后台/核验读数/停止并释放），`onBackPressed` 调 `finishAndRemoveTask` 隐藏。 |
 | `RateService.java` | 前台服务：选择持久化到 `xPrefs`；`START_STICKY`；空 Intent 或 `RESUME` action 读取已保存选择恢复；显式 STOP 同步清理 `activeLow/activeHigh` 并停 Keeper；错误关闭 Engine、报告并带退避重试；只在前台例外时 release。 |
 | `Keeper.java` | 1.2.1：root shell 守护脚本 `/data/local/tmp/xy-keep/keep.sh`；App 进程不在且仍有活动选择时，用 `am start-foreground-service -a cn.xiaoying.tools.RESUME` 拉起服务。识别 `SwipeUpClean` 与真正强制停止；偏好多写后由 `Context.getDataDir()` 构造路径。 |
 | `Engine.java` | 持久 `su` 根 shell；`parseModes` 运行时发现模式；`lock()` 用 1035、`release()` 尽量清理；`policyConfirmed` 校验固定范围，`confirmed` 再校验 activeMode；`tick` 根据排除应用与交互时间给目标。 |
@@ -52,7 +54,7 @@
 | `Glass.java` | 绘制、回弹/流光；未改视觉。 |
 | `Probe.java` | 历史主动实机探针，已随 `Engine.tick(checkApp,games)` 新签名更新；只能由人明确执行。 |
 
-### 刷新率流程（1.2.1）
+### 刷新率流程（1.2.2）
 
 1. 用户点档位：`MainActivity.start(low,high)` → `startForegroundService`，并把 `activeLow/activeHigh` 写入 `xPrefs`。UI 档位按钮由当前显示器的同分辨率模式生成。
 2. `RateService.onStartCommand` 持久化选择（同步 commit，供 root 守护直接读 XML）、`startForeground`，并回到 `START_STICKY`。显式停止（action `…STOP`）清两个 active 键、调用 `Keeper.stop`；系统空 Intent 或 Keeper 的 `RESUME` action 重启时读取保存的键继续。
@@ -62,6 +64,8 @@
 6. 普通锁定/更新失败进入指数退避重试（1→10 秒），不丢保存的档位；错误会显示在界面/通知。停止并释放会清空选择、退出 Keeper 并尽力恢复系统控制，可能留下灵活模式。
 7. **退出保持**：`begin` 对活动选择调用 `Keeper.ensure(engine, this)` 写脚本并确保守护进程存在（检查 `/proc/$pid/cmdline`，不重复起）。Keeper 每 1 秒读 `xPrefs.xml`；只要 `activeLow` 在、包仍安装，就在 app 进程消失时拉服务。MIUI `SwipeUpClean` 会把包 set `stopped=true`，所以不能一概见 stopped 就退出：要读 `dumpsys activity exit-info` 最新 description，只有包含 `SwipeUpClean` 才允许复活；真正的 `am force-stop` 其 description 不是它，则 Keeper 退出。选择清除/数据清除/卸载后 Keeper 也会退出。
 8. 关键调试教训：Keeper 的 `ensure` 命令经持久 Root shell 执行，里面**绝不能**在“已有 Keeper”分支 `exit 0`；会退掉 Engine shell，看起来像 Root 授权失败。现在只用 `if/else` 和 `echo XY_KEEPER_*` 标记。曾因此增加 `Log.e("XiaoyingRate", …)` 定位；错误日志保留。
+9. **右滑隐藏（1.2.2）**：`MainActivity.onBackPressed()` 走 `hideToBackground()`；manifest 显式 `android:enableOnBackInvokedCallback="false"`（API 33+ 属性，lint 局部 ignore），所以系统右滑返回仍派发到旧回调，进而 `finishAndRemoveTask()`。Activity.onDestroy 只关掉 `worker`，不影响 FGS、Keeper、xPrefs。通知 `PendingIntent` 带 `SINGLE_TOP|CLEAR_TOP`，Activity 不在时重建；通知 actions 为「打开小颖工具」和「停止并释放」。
+10. **不要添加未经验证的亮屏强刷**：1.2.2 开发时试过 `SCREEN_ON`/`USER_PRESENT` 动态广播 invalidation，未稳定解决“最近任务划掉+立刻锁屏”的回落，而且 `SCREEN_ON` 会让稳定的隐藏流程出现约半秒 policy 灵活区间；最终撤回，发布版没有这些 receiver/retryFuture。
 
 ### 字体（未变）
 
@@ -69,7 +73,17 @@
 
 ## 已有证据：按来源分层
 
-### A. 本轮 v1.2.1 退出保持真机与构建（2026-12-19，已授权 M332BF）
+### A. 本轮 v1.2.2 右滑隐藏真机（2026-12-19，已授权 M332BF）
+
+完整记录见 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。要点：
+
+- **候选**：`versionName=1.2.2`、`versionCode=6`，最终候选 SHA-256 `9096e3e053cdebcbc555bb86e74b3683e38dd1f4ba58fbe4d95a27c91a3a7f39`（正式 Release 重构建另见发布页）；18 个 JVM 测试通过，lint 0 error / 6 旧 warning。
+- **右滑返回手势**：App 前台时左边缘右滑；焦点回桌面，最近任务无 `cn.xiaoying.tools`；同一 PID 仍在，服务 `isForeground=true`、`startRequested=true`，通知固定 165 已核验且有「打开小颖工具」「停止并释放」；SF 165/165。Hero 按钮「隐藏到后台」同样通过。
+- **通知返回**：展开通知栏点正文，`notification_clicked` 后 `mCurrentFocus=cn.xiaoying.tools/.MainActivity`，仍 165/165。
+- **隐藏后锁屏/亮屏**：最终候选右滑隐藏 → 息屏 3 秒 → `measure_wake.py`；140–2578 ms 全部 active=165/policy=165/165 fixed，无灵活区间；随后 `showing=true` 锁屏。PID 未变，不依赖 Keeper 重拉。
+- **已知未解决**：从最近任务划掉 App 会触发 MIUI `SwipeUpClean` 杀进程；1.2.2 调试中多次复现“划掉后立刻锁屏，亮屏后短时/直到解锁才回到 165”。尝试亮屏广播未解决且撤回了，**不要推荐划掉最近任务**。Keeper 自动恢复仍保留，停止/强制停止行为同 1.2.1。
+
+### B. v1.2.1 退出保持真机与构建（2026-12-19，已授权 M332BF）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md`](evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md)。要点：
 
@@ -83,7 +97,7 @@
 - **最终候选复测**：用 Context 派生 prefs 路径、清理 lint 后再安装，重测 Back 与 Recents 划掉并保持 165 成功。手机当前已退出到桌面，固定 165，服务+root Keeper 在运行。
 - 本轮还确认了 1.2.0 的旧边界：正常 `kill -9`/重开 App 的恢复不是“退出仍保持”；MIUI 的 SwipeUpClean 不是普通 START_STICKY 能恢复的。并验证了 `am force-stop` 与 SwipeUpClean 的 `stopped=true` 可通过 exit-info description 区分。
 
-### B. 上一轮 v1.2.0 真机与构建（2026-12-19）
+### C. v1.2.0 真机与构建（2026-12-19）
 
 完整记录见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。要点：
 
@@ -99,14 +113,14 @@
 - **停止/恢复/强杀**：停止并释放清掉 active prefs 并退出固定（到灵活模式/60Hz）；重新选 165 恢复。`kill -9` 应用进程后等 15 秒 MIUI 没自动重启，但 active prefs 保留，重开 App 自动恢复服务与 165/165。**没有设备重启测试和长时间全生命周期压力测试**。
 - 修复过程中还发现：旧候选把“息屏 activeMode 暂时读 120”误判为失败而 `retry→release()`，留下 override；已拆成 `policyConfirmed`（policy 必须固定）与 `confirmed`（交互时还要求 active==目标）并用真机复测通过。
 
-### C. v1.1.x 仓库/发布证据（保留）
+### D. v1.1.x 仓库/发布证据（保留）
 
 - 原始 APK 与交接 zip 内 `artifacts/XiaoyingTools-1.1-local-test.apk` 相同，SHA-256 `33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；旧 test 证书 `CN=Xiaoying Local Test`，私钥未提供。1.1.1 起不能与旧 1.1 测试包互相覆盖。
 - v1.1.1 正式 Release：<https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1>，tag `v1.1.1` 指向提交 `a3ffcc4`；Release run 50416069708 成功；APK SHA-256 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9`；`apksigner` 通过，证书同上 `CN=Yingge, O=Xiaoying Tools, C=CN` / `5b68…`。
 - Android CI 在 `a3ffcc4`（run 50415879126）和其后的文档提交（run 50416332989）通过；首次远端 CI 暴露 `setup-android@v3` 的 `sdkmanager tools` 失败，升级 `@v4` 及主要 actions 后稳定。
 - v1.1 初始仓库整理：本地 `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` 通过；原交接 zip 的 SHA-256 `559b3a5b83bbccb24e1948aa4819cdc80d899011ae50839a0393beadcebf3734`；初始 ZIP 无 `.git`、私钥或用户数据。
 
-### D. 上轮交接的历史实机证据（没有在本轮重跑）
+### E. 上轮交接的历史实机证据（没有在本轮重跑）
 
 - 目标机仅写 Settings 上限 165 时实际交互仍被限制 120；`service call SurfaceFlinger 1035 i32 <SF_MODE_ID>` 历史切四档成功；`refresh-range-evidence.txt` 六组范围均下限→滑动峰值上限→静止下限通过。
 - APK 1.0/1.1 曾安装启动、1.1 DEX 曾核对；这些都是上一轮陈述，本轮只复核原包哈希/签名及新版本的真机行为。
@@ -119,13 +133,14 @@
 - 其他机型/系统仍属未验证：没有白名单不代表所有 OEM 都保留 1035/1036；失败时 UI 会持续重试并显示原因。不要把“自动探测”宣称为通用兼容。
 - 1.2.1 之前/若 Keeper 被 root 管理器或用户杀掉：仍只是“选择还在，重开 App 恢复”；不能宣称任何进程死亡都能自动复活。Boot 后没有自动恢复（无 BootReceiver、Keeper 不跨重启）；`START_STICKY` 仍只是系统愿意重启时的兜底。
 - Keeper 是 root 权限常驻轮询（每秒一次）并调用 `am start-foreground-service`；会增加少量耗电。它按 `SwipeUpClean` 的 exit-info description 区分系统正常强制停止；其他 OEM 的 recents 清理 reason/描述不同，不能假定。没有验证设置里“强制停止”按钮（本轮用 `am force-stop`）和重启后行为。
+- “从最近任务划掉 + 立刻锁屏”在 1.2.2 仍有过渡风险（短时 active=120/policy 0–120，或解锁后才恢复）；Keeper 可在稍后重新锁定。若要保持，用户应在 App 内右滑/返回/点「隐藏到后台」，不要划最近任务。`finishAndRemoveTask()` 后任务不在最近任务里，不会被误划。
 - 字体路径、字体写入、下载哈希仍限定 M332BF；`Fonts.covers` 只是小样本。不要把刷新率跨机型能力扩大到字体。
 - 顶部数字仍是 framework `Display.Mode` 每 450 ms 读取；`核验读数` 是 SF 快照，可能瞬时不一致。动态/固定状态消息在息屏时写“息屏保持”，交互后写“已核验”。
 - `onDestroy` 不清理 active prefs；显式停止才清。`queue` 静态与 `request` 版本号仍是并发边界，已加空 Intent 恢复和失败重试，但未做全生命周期压力测试；不要凭猜重写。
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.2.1 **正式 Release**（versionCode 5，root `pm install -r` 覆盖；数据、UID 和永久 Root 授权保持）；当前 App 已退出到桌面（正式包复测最近任务划掉后 Keeper 拉起服务），固定 165 Hz；`activeLow=activeHigh=165`，前台服务运行，root Keeper 在跑，SurfaceFlinger active/policy=165/165。屏幕已解锁（`showing=false`）。
+- 手机已安装 `cn.xiaoying.tools` 1.2.2 候选（versionCode 6，root `pm install -r` 覆盖；数据、UID、Root 授权保持）；最后一轮隐藏后锁屏/亮屏测试时为锁屏界面（`showing=true`），固定 165 Hz，`activeLow=activeHigh=165`，前台服务与 root Keeper 在跑，SF active/policy=165/165。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。

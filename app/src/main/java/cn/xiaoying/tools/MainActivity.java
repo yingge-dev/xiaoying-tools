@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.2.1  ", 12, MUTED));
+    top.addView(txt("Android   /   1.2.2  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
@@ -167,6 +167,7 @@ public class MainActivity extends Activity {
     hero.addView(detail);
     row = box(false);
     hero.addView(row);
+    btn(row, "隐藏到后台", this::hideToBackground);
     btn(
         row,
         "核验读数",
@@ -213,7 +214,17 @@ public class MainActivity extends Activity {
         "刷新率说明",
         "自动读取本机支持的刷新率。固定档位由前台服务持续保持，锁屏、省电或发热时不会自动取消；动态档位在触摸时升档，约"
             + " 2.2 秒后回落。停止后若系统仍保留强制范围，可能需手动重启才能完全复原。顶部显示系统报告的刷新率，核验读数由"
-            + " SurfaceFlinger 提供。");
+            + " SurfaceFlinger 提供。右滑返回或按返回键会把界面隐藏到后台并移出最近任务，刷新率继续生效；点通知栏可重新打开。");
+  }
+
+  void hideToBackground() {
+    finishAndRemoveTask();
+    toast("已隐藏到后台，刷新率继续；点通知栏可返回");
+  }
+
+  @Override
+  public void onBackPressed() {
+    hideToBackground();
   }
 
   int[] refreshRates() {

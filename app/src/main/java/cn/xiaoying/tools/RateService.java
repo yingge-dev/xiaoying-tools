@@ -43,7 +43,11 @@ public final class RateService extends Service {
             PendingIntent.FLAG_IMMUTABLE);
     PendingIntent view =
         PendingIntent.getActivity(
-            this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+            this,
+            2,
+            new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     return new Notification.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.icon)
         .setContentTitle("小颖工具  ·  刷新率")
@@ -51,6 +55,9 @@ public final class RateService extends Service {
         .setContentIntent(view)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
+        .addAction(
+            new Notification.Action.Builder((android.graphics.drawable.Icon) null, "打开小颖工具", view)
+                .build())
         .addAction(
             new Notification.Action.Builder((android.graphics.drawable.Icon) null, "停止并释放", stop)
                 .build())

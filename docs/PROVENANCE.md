@@ -39,6 +39,14 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 测试从 16 个扩到 18 个，lint 仍 0 error / 6 旧 warning。M332BF 真机验证见 [`evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md`](evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md)：Back 退出、最近任务划掉后 Keeper 自动恢复 165/165、退出后再息屏/亮屏保持、停止后不复活、am force-stop 后不复活。字体未改。
 - 正式 [v1.2.1 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1) 的 tag 为 `v1.2.1`（提交 `41a0756`），CI run 50423226374 / Release run 50423415366 成功。`XiaoyingTools-1.2.1.apk` SHA-256 `55eecf86417dd04d19de17d022d5636af514d00b4bb9e908178af7e30d1eb546` 与 `SHA256SUMS.txt` 一致，`aapt2` 为 versionCode 5 / versionName 1.2.1，`apksigner` v2 通过且证书仍为 `5b68…`；已安装到 M332BF 并复测退出保持。
 
+## v1.2.2 的本轮改动与证据（右滑隐藏到后台）
+
+- 用户反馈从 App 退出后锁屏再打开仍会掉档，并建议“选好刷新率后右滑隐藏到后台，通知栏显示，点通知栏进入软件”。
+- `MainActivity` 新增「隐藏到后台」按钮，并把 `onBackPressed` 改为 `finishAndRemoveTask()` 隐藏界面并移出最近任务（不杀 FGS/Engine/Keeper）；通知新增「打开小颖工具」action，正文 `contentIntent` 仍可返回。说明卡片补充该入口。
+- 调试时发现“从最近任务划掉 + 立刻锁屏”会偶发短暂回落；试过 `SCREEN_ON`/`USER_PRESENT` 广播重核验，未稳定解决且会造成额外重锁区间，最终撤回。发布版的保持入口改为不杀进程的右滑隐藏。
+- 最终候选（`9096e3e053cdebcbc555bb86e74b3683e38dd1f4ba58fbe4d95a27c91a3a7f39`）在 M332BF 上验证：右滑隐藏后同一 PID、前台服务、Keeper、通知仍在且 recents 无任务；隐藏后锁屏 3 秒唤醒的 140–2578 ms 18 个采样全为 fixed 165/165；点通知正文回到 App。详见 [`evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md`](evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。
+- 测试 18 个 / lint 0 error / 6 旧 warning。字体、刷新率算法和 Keeper 未改。
+
 ## 证据等级
 
 | 证据 | 位置 | 能证明 | 不能证明 |
@@ -48,6 +56,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 | 正式签名 `v1.1.1` 与 Release 工作流 | GitHub Release、`HANDOFF.md` A 节；run 50416069708 | 可安装包由固定正式密钥签名，版本/哈希/资产一致 | 真机行为；离线备份是否完成由所有者负责 |
 | v1.2.0 真机持久/自愈/动态/停止 | `docs/evidence/2026-12-19-M332BF-v1.2.0.md` | 指定 M332BF / Android 17 候选包上的行为与测量 | 其他机型/系统、实际长时间发热、全部服务生命周期 |
 | v1.2.1 退出后保持/停止/force-stop | `docs/evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md` | M332BF / Android 17 候选包上 Back、最近任务划掉后的 Keeper 恢复与 165/165；停止/force-stop 不复活 | 其他 ROM 的清任务行为、重启后恢复、长时间耗电、字体重测 |
+| v1.2.2 右滑隐藏/通知返回/锁屏保持 | `docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md` | 指定候选上隐藏后同一 PID 保持、140 ms 首采样 fixed 165/165、通知返回 | 划掉最近任务+立刻锁屏的过渡、其他机型返回手势、真实发热、字体重测 |
 | 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
 | 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
 

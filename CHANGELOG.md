@@ -2,6 +2,15 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.2.2 — 右滑隐藏到后台与通知栏返回（2026-12-19）
+
+- 针对“退出后再锁屏/亮屏仍会掉档”的反馈，按用户建议增加**不杀进程的隐藏入口**：刷新率页从屏幕边缘右滑（系统返回手势）或按返回键会调用 `finishAndRemoveTask()` 隐藏界面并移出最近任务；前台服务、Engine、Keeper 保持运行，165 Hz 继续生效。
+- Hero 区新增「隐藏到后台」按钮（与「核验读数」「停止并释放」并排）；不依赖手势也可用。
+- 通知新增「打开小颖工具」action，正文点击原本的 contentIntent 仍可回到 `MainActivity`；Activity 被隐藏销毁后从通知重建。刷新率说明卡片补充隐藏/返回说明。
+- 顶部版本 `Android / 1.2.2`，`versionCode=6`。字体、刷新率算法、Keeper 未改；测试仍 18 个通过，lint 0 error / 6 个旧 warning。
+- 实测（M332BF / Android 17）：右滑隐藏后同一 PID/前台服务/通知仍在、最近任务无小颖工具；隐藏后息屏 3 秒再唤醒，140–2578 ms 的 18 个采样全部 active=165 / policy=165–165 fixed；点通知正文成功回到 App。
+- **边界**：如果仍然从最近任务划掉 App，MIUI 会杀进程；Keeper 仍能拉起，但“划掉后立刻锁屏/亮屏”的过渡可能短暂掉落，不能保证完全无感。本轮试过亮屏广播重核验，未稳定解决，已撤回。建议用「右滑隐藏到后台」保持刷新率。
+
 ## 1.2.1 — 退出 App 后仍保持固定刷新率（2026-12-19）
 
 - **正式发布：** [小颖工具 v1.2.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.2.1)（`versionName=1.2.1`、`versionCode=5`）。[Release 工作流 run 50423415366](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50423415366) 成功；`XiaoyingTools-1.2.1.apk` SHA-256 为 `55eecf86417dd04d19de17d022d5636af514d00b4bb9e908178af7e30d1eb546`，与 Release 的 `SHA256SUMS.txt` 一致；`apksigner` v2 通过、证书仍为 `5b68…` 指纹；已从正式 Release 覆盖安装到 M332BF 并复测退出保持。

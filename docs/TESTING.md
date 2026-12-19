@@ -78,19 +78,21 @@ Windows SDK 用 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `aapt2.exe` / `ap
    ```
    真实发烫/长时间高刷压力仍须单独记录，不要把 override 说成真实热测试。
 5. **外部改档自愈**：保持 App 服务在运行，用 *用户明确同意的测试命令* 把模式改为 60（M332BF SF id 0）或别的已存在模式；1.2.0 应在数秒内检测到并恢复固定 165/policy 165（候选约 1.36 s）。随后确认不会无限循环重复 `setDesiredMode`。
-6. **进程与偏好**：`kill -9` App 进程（或更真实的最近任务划掉，见 4.3）后，1.2.1 预期由 root Keeper 在约 1–4 秒内拉起前台服务，重新核验 165/165；用 `ps -A -o PID,PPID,UID,NAME,ARGS | grep xy-keep/keep.sh` 确认 Keeper 进程和 PPID。1.2.0 的历史结果（MIUI START_STICKY 不自动重启、重开 App 才恢复）已经被 1.2.1 取代，不要引用为当前边界。显式“停止并释放”会清掉 active prefs 并退出 Keeper，重启 App 不应再自动越权重锁。
+6. **进程与偏好**：`kill -9` App 进程后，Keeper 会拉起前台服务并重新核验；用 `ps -A -o PID,PPID,UID,NAME,ARGS | grep xy-keep/keep.sh` 确认 Keeper。注意：**从最近任务划掉后立刻锁屏**的过渡可能回落/延迟，见 4.3 第 4 条；1.2.2 起保持操作推荐用“右滑隐藏到后台”。1.2.0 的历史结果（START_STICKY 不自动重启）已被 1.2.1 取代。显式“停止并释放”会清掉 active prefs 并退出 Keeper，重启 App 不应再自动越权重锁。
 7. **停止**：点“停止并释放”后应看到 active prefs 被删、SF 退出固定范围（可能仍为灵活模式，必要时重启复原）；再次选择固定档应能恢复。停止/失败/重试不能留下无人管理的旧 Engine 或把新选择覆盖。
 8. **重启手机**尚未自动验收：当前无 boot receiver；重开 App 才会按保存的选择恢复。若未来新增开机恢复，必须单独验证 FGS 限制与恢复动作。
 
-### 4.3 退出 App 后仍保持（1.2.1 核心验收）
+### 4.3 右滑隐藏与退出保持（1.2.2 核心验收）
 
-1. **Back 退出**：固定 165，按返回键到桌面（`mCurrentFocus` 是 launcher）。确认 `pidof cn.xiaoying.tools` 仍在、`RateService isForeground=true`、Keeper 进程在、通知“固定 165 Hz · 已核验 165 Hz”、SF active/policy=165/165。此时应仍能在锁屏/亮屏后保持。
-2. **从最近任务划掉**：重新打开 Activity → Recents（M332BF 可用 `input keyevent 187` 打开、上滑卡片）→ 划掉小颖工具卡片。日志应能看到 `am_kill ... SwipeUpClean`；Recents 不再含该任务。1.2.1 实测 Keeper 存活（PPID 变 1），旧进程被杀的约 3.5 秒内新进程出现；通知恢复“已核验 165 Hz”，SF active/policy=165/165。**全程不要重新点 App 或手工授权**；否则不算通过。
-3. **划掉后不打开 App，再息屏/亮屏**：息屏 3 秒唤醒；锁屏 `showing=true` 时 active=165、policy=165/165、无 override，通知“固定 165 Hz · 息屏保持”。1.2.1 实测唤醒 700 ms 与 3.7 s 两个采样都通过。
-4. **停止并释放必须彻底**：点它后 3 秒与 8 秒后，`activeLow/High` 不存在、Keeper 进程不存在、无 RateService、SF 不再固定（可能灵活/60 Hz）；8 秒内不得自动复活。再点固定 165 应重新创建 Keeper 并恢复。
-5. **尊重系统强制停止**：执行前确认已备份偏好；`adb shell am force-stop cn.xiaoying.tools`（或用户从系统设置点强制停止）。4 秒与 8 秒后 app PID 和 Keeper 都应消失，`dumpsys package` 显示 `stopped=true`，且不能自动拉起；此时偏好可能还在，重新打开 App 才恢复 165。**不能只判 `stopped=true` 就重启**（MIUI SwipeUpClean 也 set stopped=true，但 exit-info description 是 SwipeUpClean；真正 force-stop 的 description 不是）。
-6. **停止/清理后的守护**：清除应用数据或卸载后 Keeper 应退出（prefs/包路径消失）；重启手机后没有开机自恢复，要另记未验收。不要把 Keeper 当做系统保证。
-7. **查看失败日志**：`adb logcat -v time -s XiaoyingRate:E` 应有异常栈；若出现“Root shell 已退出”且栈在 `Keeper.ensure → Engine.run`，优先检查是否在持久 Root shell 的命令里用了 `exit`（见 HANDOFF 的教训）。
+1. **右滑/返回隐藏到后台**：固定 165，Activity 前台时从屏幕边缘向内右滑（系统返回手势），或按返回键，或点 Hero 区「隐藏到后台」。预期：`mCurrentFocus` 回 launcher；`dumpsys activity recents` **不再有** `cn.xiaoying.tools`；**同一 PID 仍在**，`RateService isForeground=true`、`startRequested=true`；Keeper 进程仍在；通知显示“固定 165 Hz · 已核验 165 Hz”且有「打开小颖工具」「停止并释放」两个 action；SF active/policy=165/165。不要只看“回到桌面”就算通过，必须确认 task 已移出 recents 且进程没被换掉。
+2. **通知栏返回**：展开通知栏，点通知正文（或 action「打开小颖工具」）→ `mCurrentFocus=cn.xiaoying.tools/.MainActivity`，仍为 165/165。若 Activity 已被 `finishAndRemoveTask` 销毁应重建。测试完成后再点「隐藏到后台」或右滑把任务移走。
+3. **隐藏后锁屏/亮屏**：右滑隐藏（确认进程未死）→ 息屏 3 秒 → 唤醒并每 ~150 ms 采样；1.2.2 最终候选的 18 个采样在 140–2578 ms 全部为 `active=165.00Hz / policy=165–165 fixed`，无灵活区间；锁屏 `showing=true` 时仍是 165/165；通知“息屏保持”。PID 应保持不变（不是 Keeper 重拉的）。
+4. **从最近任务划掉（Keeper 自动恢复，不推荐用于保持）**：打开 Activity → Recents → 上滑划掉卡片，日志会出现 `am_kill ... SwipeUpClean`，Recents 无任务。1.2.1 曾验证 Keeper 存活并约 3.5 秒后拉起；但 1.2.2 调试中**多次复现**“划掉后立刻锁屏，亮屏后短时 active=120 / policy 0–120，或解锁后才恢复”。它只能算强制清理后的尽力恢复，不能冒充“无感保持”验收；不要在这里判通过后再宣称用户不会看到回落。
+5. **停止并释放必须彻底**：点它后 3 秒与 8 秒后，`activeLow/High` 不存在、Keeper 进程不存在、无 RateService、SF 不再固定（可能灵活/60 Hz）；8 秒内不得自动复活。再点固定 165 应重新创建 Keeper 并恢复。
+6. **尊重系统强制停止**：执行前确认已备份偏好；`adb shell am force-stop cn.xiaoying.tools`（或用户从系统设置点强制停止）。4 秒与 8 秒后 app PID 和 Keeper 都应消失，`dumpsys package` 显示 `stopped=true`，且不能自动拉起；此时偏好可能还在，重新打开 App 才恢复 165。**不能只判 `stopped=true` 就重启**（MIUI SwipeUpClean 也 set stopped=true，但 exit-info description 是 SwipeUpClean；真正 force-stop 的 description 不是）。
+7. **停止/清理后的守护**：清除应用数据或卸载后 Keeper 应退出（prefs/包路径消失）；重启手机后没有开机自恢复，要另记未验收。不要把 Keeper 当做系统保证。
+8. **查看失败日志**：`adb logcat -v time -s XiaoyingRate:E` 应有异常栈；若出现“Root shell 已退出”且栈在 `Keeper.ensure → Engine.run`，优先检查是否在持久 Root shell 的命令里用了 `exit`（见 HANDOFF 的教训）。
+9. **不要用亮屏广播强行重核验**：1.2.2 调试曾加 `SCREEN_ON`/`USER_PRESENT` receiver，未稳定解决划掉+锁屏的过渡，且 `SCREEN_ON` invalidate 会让稳定的隐藏流程出现约半秒 policy 0–165；已撤回。复核 UI 隐藏流程时如果看到 policy 0–165/0–120，先查是否又加回了这类重锁逻辑。
 
 ### 4.4 动态档、例外与通知
 
