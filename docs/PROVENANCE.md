@@ -32,6 +32,12 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 界面底部改为“刷新率说明”，顶部标签改为 `Android / 1.2.0`。
 - JVM 测试从 7 个扩到 16 个；M332BF 真机验证（锁屏/亮屏、省电模拟、热状态模拟、自愈、动态、停止/重选、强杀重开恢复）见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。
 
+## v1.2.1 的本轮改动与证据（用户要求“退出 App 后仍保持”）
+
+- 新增 root 侧 `Keeper` 守护：App 进程因返回退出或 MIUI `SwipeUpClean` 消失后，用保存的 `activeLow/activeHigh` 以 `RESUME` 重新拉起前台服务；按 `ApplicationExitInfo` 描述区分 SwipeUpClean 与真正强制停止，并在停止/清数据/卸载/强制停止时退出。
+- `RateService` 支持 `RESUME`、同步清除/写入偏好、先停 Keeper 再释放；重装改变 UID 后重新请求通知权限；`Log.e("XiaoyingRate", …)` 保留排错栈。修正 `Keeper.ensure` 在已有守护时误用 `exit` 导致持久 Root shell 退出的自身 bug。
+- 测试从 16 个扩到 18 个，lint 仍 0 error / 6 旧 warning。M332BF 真机验证见 [`evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md`](evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md)：Back 退出、最近任务划掉后 Keeper 自动恢复 165/165、退出后再息屏/亮屏保持、停止后不复活、am force-stop 后不复活。字体未改。
+
 ## 证据等级
 
 | 证据 | 位置 | 能证明 | 不能证明 |
@@ -40,6 +46,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 | 本轮标准 Gradle 构建、7 个 JVM 测试、lint | `docs/HANDOFF.md` A 节；CI 日志 | 源码能编译、纯解析逻辑通过、静态检查无 error | 真机服务、UI、Root、字体 |
 | 正式签名 `v1.1.1` 与 Release 工作流 | GitHub Release、`HANDOFF.md` A 节；run 50416069708 | 可安装包由固定正式密钥签名，版本/哈希/资产一致 | 真机行为；离线备份是否完成由所有者负责 |
 | v1.2.0 真机持久/自愈/动态/停止 | `docs/evidence/2026-12-19-M332BF-v1.2.0.md` | 指定 M332BF / Android 17 候选包上的行为与测量 | 其他机型/系统、实际长时间发热、全部服务生命周期 |
+| v1.2.1 退出后保持/停止/force-stop | `docs/evidence/2026-12-19-M332BF-v1.2.1-exit-persistence.md` | M332BF / Android 17 候选包上 Back、最近任务划掉后的 Keeper 恢复与 165/165；停止/force-stop 不复活 | 其他 ROM 的清任务行为、重启后恢复、长时间耗电、字体重测 |
 | 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
 | 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
 

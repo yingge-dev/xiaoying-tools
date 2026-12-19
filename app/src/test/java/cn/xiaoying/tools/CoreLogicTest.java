@@ -144,6 +144,24 @@ public class CoreLogicTest {
   }
 
   @Test
+  public void keeperOnlyRestartsWhileSelectionExistsAndNotForceStopped() {
+    String script = Keeper.script("/example/xPrefs.xml");
+    assertTrue(script.contains("name=\"activeLow\""));
+    assertTrue(script.contains("stopped=true"));
+    assertTrue(script.contains("SwipeUpClean"));
+    assertTrue(script.contains("pm path"));
+    assertTrue(script.contains(Keeper.RESUME));
+    assertTrue(script.contains("am start-foreground-service"));
+    assertTrue(script.contains("/data/local/tmp/xy-keep"));
+  }
+
+  @Test
+  public void resumeActionIsDistinctFromStop() {
+    assertEquals("cn.xiaoying.tools.RESUME", RateService.RESUME);
+    assertFalse(RateService.RESUME.equals(RateService.STOP));
+  }
+
+  @Test
   public void shellQuoteEscapesSingleQuotes() {
     assertEquals("'plain'", Root.quote("plain"));
     assertEquals("'a'\\''b'", Root.quote("a'b"));

@@ -1,14 +1,17 @@
 package cn.xiaoying.tools;
 
+import android.annotation.SuppressLint;
 import android.app.*;
 import android.content.*;
 import android.content.pm.*;
 import android.os.*;
+import android.util.Log;
 import java.util.*;
 import java.util.concurrent.*;
 
 public final class RateService extends Service {
   static final String CHANNEL = "xy.rate", STOP = "cn.xiaoying.tools.STOP";
+  static final String RESUME = Keeper.RESUME;
   static final String ACTIVE_LOW = "activeLow", ACTIVE_HIGH = "activeHigh";
   static final ScheduledExecutorService queue = Executors.newSingleThreadScheduledExecutor();
   static volatile String message = "选择档位后开始保持刷新率", selection = "";
@@ -95,14 +98,14 @@ public final class RateService extends Service {
     return g;
   }
 
+  @SuppressLint("ApplySharedPref")
   @Override
   public int onStartCommand(Intent i, int flags, int id) {
     SharedPreferences p = getSharedPreferences("xPrefs", 0);
     boolean stop;
     int lo, hi;
-    if (i == null) {
-      // A START_STICKY restart has no Intent: restore the last active selection instead of
-      // stopping.
+    if (i == null || RESUME.equals(i.getAction())) {
+      // A sticky restart or the root watchdog restart has no low/high extras: use saved state.
       lo = p.getInt(ACTIVE_LOW, 0);
       hi = p.getInt(ACTIVE_HIGH, 0);
       stop = lo <= 0 || hi < lo;
@@ -118,8 +121,9 @@ public final class RateService extends Service {
         stopSelf();
         return START_NOT_STICKY;
       }
-      if (stop) p.edit().remove(ACTIVE_LOW).remove(ACTIVE_HIGH).apply();
-      else p.edit().putInt(ACTIVE_LOW, lo).putInt(ACTIVE_HIGH, hi).apply();
+      // Keeper reads the XML file directly and must see a selection clear immediately.
+      if (stop) p.edit().remove(ACTIVE_LOW).remove(ACTIVE_HIGH).commit();
+      else p.edit().putInt(ACTIVE_LOW, lo).putInt(ACTIVE_HIGH, hi).commit();
     }
     request = id;
     wantLow = lo;
@@ -142,9 +146,11 @@ public final class RateService extends Service {
         games = gameList();
       }
       if (wantStop) {
+        Keeper.stop(engine);
         finish(id, null, true);
         return;
       }
+      Keeper.ensure(engine, this);
       engine.select(wantLow, wantHigh);
       previous = -2;
       checkAt = 0;
@@ -157,6 +163,7 @@ public final class RateService extends Service {
 
   void retry(int id, Exception ex) {
     if (request != id) return;
+    Log.e("XiaoyingRate", "retry #" + (failures + 1) + " id=" + id, ex);
     failures++;
     if (engine != null) {
       try {

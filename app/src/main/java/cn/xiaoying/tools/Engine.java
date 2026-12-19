@@ -68,7 +68,8 @@ final class Engine implements Closeable {
     StringBuilder s = new StringBuilder();
     while (true) {
       String l = lines.poll(wait, TimeUnit.MILLISECONDS);
-      if (l == null || l.equals("!EOF")) throw new IOException("Root 未授权或显示服务响应中断，请检查 Root 管理器");
+      if (l == null) throw new IOException("Root 未授权或显示服务响应中断（等待响应超时），请检查 Root 管理器");
+      if (l.equals("!EOF")) throw new IOException("Root 未授权或显示服务响应中断（Root shell 已退出），请检查 Root 管理器");
       if (l.equals("__XY_FINISH__")) return s.toString();
       s.append(l).append('\n');
     }

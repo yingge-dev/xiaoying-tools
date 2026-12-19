@@ -12,7 +12,7 @@ Windows 用 `.\gradlew.bat`；若在含中文的路径下测试器报 `ClassNotF
 
 通过标准：
 
-- `testDebugUnitTest` 全部通过（当前 16 个纯 JVM 测试：模式/范围解析、策略识别、shell 转义、刷新率选项生成）；它们**不能**代替 Android 服务/真机验证。
+- `testDebugUnitTest` 全部通过（当前 18 个纯 JVM 测试：模式/范围解析、策略识别、shell 转义、刷新率选项生成、Keeper 脚本边界）；它们**不能**代替 Android 服务/真机验证。
 - `assembleDebug` 成功生成 `app/build/outputs/apk/debug/app-debug.apk`。
 - `lintDebug` 0 error；当前本地 6 条、GitHub runner 7 条既有 warning（详见 `BUILD.md`），不要静默新增 error。
 - 检查 `git diff --check`；确认没有把测试脚本自动执行的写设备命令混进纯构建流程。
@@ -54,7 +54,7 @@ Windows SDK 用 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `aapt2.exe` / `ap
 
 记录型号、Android/HyperOS 版本、Root 管理器、当前 APK SHA-256，以及 `dumpsys SurfaceFlinger` 中 `activeMode`、`displayManagerPolicy`/`overridePolicy` 的 `physical=[...]`、`debugDisplayModeSetBy*`。先确认屏幕是否 `showing=true`（锁屏）或 `isInteractive`，别把息屏时的 activeMode 当作亮屏体验。
 
-### 4.2 固定档持久与自动恢复（1.2.0 核心验收）
+### 4.2 固定档持久与自动恢复（1.2.x 核心验收）
 
 1. 在界面选固定 165。确认 `xPrefs.xml` 写入 `activeLow=activeHigh=165`；亮屏稳定后 SF `activeMode=165`，policy `physical=[165,165]`、无 `overridePolicy`。
 2. **熄屏→亮屏→锁屏**：按电源键熄屏 3–5 秒，记录 SF（厂商可能在 off 时将 active 显示为 120，重点看 policy 是否仍 165、无 override）；再唤醒，在回到锁屏界面时立刻采样并在 0.5–1 秒后再采样。应看到 active=165、policy=165；**锁屏界面不能显示已退回系统默认**。1.2.0 M332BF 候选在亮屏首个采样约 110 ms 已 165/165，`showing=true` 时保持。
@@ -78,16 +78,26 @@ Windows SDK 用 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `aapt2.exe` / `ap
    ```
    真实发烫/长时间高刷压力仍须单独记录，不要把 override 说成真实热测试。
 5. **外部改档自愈**：保持 App 服务在运行，用 *用户明确同意的测试命令* 把模式改为 60（M332BF SF id 0）或别的已存在模式；1.2.0 应在数秒内检测到并恢复固定 165/policy 165（候选约 1.36 s）。随后确认不会无限循环重复 `setDesiredMode`。
-6. **进程与偏好**：`kill -9` App 进程后等待十几秒，记录服务是否被系统 `START_STICKY` 重启；在 MIUI 1.2.0 实测没有自动重启，但 `activeLow/High` 仍在，**重新打开 App 会恢复服务并回到 165/165**。不要声称已保证强杀自动复活。显式“停止并释放”会清掉 active prefs，重启 App 不应再自动越权重锁。
+6. **进程与偏好**：`kill -9` App 进程（或更真实的最近任务划掉，见 4.3）后，1.2.1 预期由 root Keeper 在约 1–4 秒内拉起前台服务，重新核验 165/165；用 `ps -A -o PID,PPID,UID,NAME,ARGS | grep xy-keep/keep.sh` 确认 Keeper 进程和 PPID。1.2.0 的历史结果（MIUI START_STICKY 不自动重启、重开 App 才恢复）已经被 1.2.1 取代，不要引用为当前边界。显式“停止并释放”会清掉 active prefs 并退出 Keeper，重启 App 不应再自动越权重锁。
 7. **停止**：点“停止并释放”后应看到 active prefs 被删、SF 退出固定范围（可能仍为灵活模式，必要时重启复原）；再次选择固定档应能恢复。停止/失败/重试不能留下无人管理的旧 Engine 或把新选择覆盖。
 8. **重启手机**尚未自动验收：当前无 boot receiver；重开 App 才会按保存的选择恢复。若未来新增开机恢复，必须单独验证 FGS 限制与恢复动作。
 
-### 4.3 动态档、例外与通知
+### 4.3 退出 App 后仍保持（1.2.1 核心验收）
+
+1. **Back 退出**：固定 165，按返回键到桌面（`mCurrentFocus` 是 launcher）。确认 `pidof cn.xiaoying.tools` 仍在、`RateService isForeground=true`、Keeper 进程在、通知“固定 165 Hz · 已核验 165 Hz”、SF active/policy=165/165。此时应仍能在锁屏/亮屏后保持。
+2. **从最近任务划掉**：重新打开 Activity → Recents（M332BF 可用 `input keyevent 187` 打开、上滑卡片）→ 划掉小颖工具卡片。日志应能看到 `am_kill ... SwipeUpClean`；Recents 不再含该任务。1.2.1 实测 Keeper 存活（PPID 变 1），旧进程被杀的约 3.5 秒内新进程出现；通知恢复“已核验 165 Hz”，SF active/policy=165/165。**全程不要重新点 App 或手工授权**；否则不算通过。
+3. **划掉后不打开 App，再息屏/亮屏**：息屏 3 秒唤醒；锁屏 `showing=true` 时 active=165、policy=165/165、无 override，通知“固定 165 Hz · 息屏保持”。1.2.1 实测唤醒 700 ms 与 3.7 s 两个采样都通过。
+4. **停止并释放必须彻底**：点它后 3 秒与 8 秒后，`activeLow/High` 不存在、Keeper 进程不存在、无 RateService、SF 不再固定（可能灵活/60 Hz）；8 秒内不得自动复活。再点固定 165 应重新创建 Keeper 并恢复。
+5. **尊重系统强制停止**：执行前确认已备份偏好；`adb shell am force-stop cn.xiaoying.tools`（或用户从系统设置点强制停止）。4 秒与 8 秒后 app PID 和 Keeper 都应消失，`dumpsys package` 显示 `stopped=true`，且不能自动拉起；此时偏好可能还在，重新打开 App 才恢复 165。**不能只判 `stopped=true` 就重启**（MIUI SwipeUpClean 也 set stopped=true，但 exit-info description 是 SwipeUpClean；真正 force-stop 的 description 不是）。
+6. **停止/清理后的守护**：清除应用数据或卸载后 Keeper 应退出（prefs/包路径消失）；重启手机后没有开机自恢复，要另记未验收。不要把 Keeper 当做系统保证。
+7. **查看失败日志**：`adb logcat -v time -s XiaoyingRate:E` 应有异常栈；若出现“Root shell 已退出”且栈在 `Keeper.ensure → Engine.run`，优先检查是否在持久 Root shell 的命令里用了 `exit`（见 HANDOFF 的教训）。
+
+### 4.4 动态档、例外与通知
 
 1. 选 60–165（或本机一对低/高档），静止至少 3 秒应走 low，注入触摸/滑动后应升 high，再静止 3 秒回 low；分别记录 SF active/physical，不把 Settings/顶部数字当唯一证据。
 2. 已识别游戏/手动例外：进入应 release/让出，退出应自动恢复固定或动态；记录前台包名。无对应游戏则记未覆盖。
-3. 通知权限拒绝/授予、通知栏“停止并释放”、锁屏通知、省电/热切换下界面与前台服务状态。现有 1.2.0 候选只验证了基本通知存在，未完成所有这些分支。
-4. 快速连续点不同档位、停止再开、切换动态/固定、失败重试后仍对应最后一次选择；1.2.0 尚未做完整压力回归。
+3. 通知权限拒绝/授予、通知栏“停止并释放”、锁屏通知、省电/热切换下界面与前台服务状态。1.2.1 只验证了授予权限后的基本通知；通知权限拒绝、从通知动作停止等分支尚未逐一验收。
+4. 快速连续点不同档位、停止再开、切换动态/固定、失败重试后仍对应最后一次选择；1.2.x 尚未做完整压力回归。
 
 ## 5. 其他机型/系统适配验收
 
