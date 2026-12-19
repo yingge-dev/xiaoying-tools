@@ -421,15 +421,23 @@ final class ToolsPanel {
     }
     if (e.name.toLowerCase(Locale.ROOT).endsWith(".sh")) {
       new AlertDialog.Builder(a)
-          .setTitle("在终端运行这个脚本？")
+          .setTitle("处理这个 .sh 脚本？")
           .setMessage(e.path)
           .setNegativeButton("取消", null)
+          .setNeutralButton(
+              "设为当前脚本",
+              (d, w) -> {
+                selectedScript = e.path;
+                updateScriptLabel();
+                a.show(2);
+                a.toast("已设为当前脚本：" + new File(e.path).getName());
+              })
           .setPositiveButton(
               "运行",
               (d, w) -> {
-                a.show(2);
                 selectedScript = e.path;
                 updateScriptLabel();
+                a.show(2);
                 runScript();
               })
           .show();
@@ -488,6 +496,16 @@ final class ToolsPanel {
                     && f.getName().toLowerCase(Locale.ROOT).endsWith(".sh")
                     && !found.contains(f.getAbsolutePath())) found.add(f.getAbsolutePath());
             Collections.sort(found);
+            String own = new File(a.getFilesDir(), "scripts").getAbsolutePath();
+            List<String> mine = new ArrayList<>();
+            for (Iterator<String> it = found.iterator(); it.hasNext(); ) {
+              String s = it.next();
+              if (s.startsWith(own)) {
+                mine.add(s);
+                it.remove();
+              }
+            }
+            found.addAll(0, mine);
           } catch (Exception ignored) {
           }
           final List<String> scripts = found;
@@ -522,13 +540,27 @@ final class ToolsPanel {
     new AlertDialog.Builder(a)
         .setTitle("添加 .sh 脚本")
         .setItems(
-            new String[] {"从文件选择…", "新建脚本…"},
+            new String[] {"从文件管理选择…", "从文件选择…", "新建脚本…"},
             (d, i) -> {
-              if (i == 0) pickScriptFile();
+              if (i == 0) chooseScriptFromFiles();
+              else if (i == 1) pickScriptFile();
               else newScriptDialog();
             })
         .setNegativeButton("取消", null)
         .show();
+  }
+
+  void chooseScriptFromFiles() {
+    if (rootAccess) {
+      path[1] = "/data/adb";
+      active = 1;
+      updateStatus();
+      a.show(1);
+      a.toast("右栏已打开 /data/adb，点一个 .sh 文件→「设为当前脚本」");
+    } else {
+      a.show(1);
+      a.toast("左栏选择内部存储里的 .sh 文件→「设为当前脚本」");
+    }
   }
 
   void pickScriptFile() {

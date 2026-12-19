@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("Android   /   1.4.0  ", 12, MUTED));
+    top.addView(txt("Android   /   1.4.1  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
@@ -227,15 +227,15 @@ public class MainActivity extends Activity {
         choice(row, pair[0], pair[1]);
       }
     }
-    LinearLayout x = card("应用例外", "进入例外应用时暂停强制切档，退出后自动继续");
+    LinearLayout x = card("按应用暂停切档", "选中的应用打开时暂停强制切档，退出后自动恢复");
     Switch toggle = new Switch(this);
-    toggle.setText("排除已识别的游戏");
+    toggle.setText("已识别的游戏自动暂停");
     toggle.setTextColor(INK);
     toggle.setTextSize(14);
     toggle.setChecked(prefs.getBoolean("excludeGames", true));
     toggle.setOnCheckedChangeListener((b, v) -> prefs.edit().putBoolean("excludeGames", v).apply());
     x.addView(toggle, lp(-1, dp(42), 0, 2));
-    btn(x, "管理额外例外", this::exceptions);
+    btn(x, "选择应用…", this::exceptions);
     card(
         "刷新率说明",
         "自动读取本机支持的刷新率。固定档位由前台服务持续保持，锁屏、省电或发热时不会自动取消；动态档位在触摸时升档，约"
@@ -292,7 +292,7 @@ public class MainActivity extends Activity {
       checks[i++] = list.contains(k);
     }
     new AlertDialog.Builder(this)
-        .setTitle("勾选额外排除的应用")
+        .setTitle("选择要暂停切档的应用")
         .setMultiChoiceItems(
             labels,
             checks,
@@ -304,7 +304,7 @@ public class MainActivity extends Activity {
             "保存",
             (d, w) -> {
               prefs.edit().putStringSet("extra", list).apply();
-              toast("额外排除 " + list.size() + " 个应用");
+              toast("已选择 " + list.size() + " 个应用");
             })
         .setNegativeButton("取消", null)
         .show();
