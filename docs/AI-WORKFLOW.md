@@ -50,7 +50,7 @@
 ### D. 准备发版
 
 ```text
-请按 docs/RELEASING.md 审查下一次发布：versionCode 是否递增、versionName 与标签是否匹配、CHANGELOG 是否更新、四个签名 Secrets 是否由所有者配置、Release workflow 产物名与 SHA-256、是否仍只针对 M332BF/Android 17、还有哪些真机项目未验收。
+请按 docs/RELEASING.md 审查下一次发布：versionCode 是否递增、versionName 与标签是否匹配、CHANGELOG 是否更新、四个签名 Secrets 是否由所有者配置、Release workflow 产物名与 SHA-256、刷新率是否仍为自动探测而字体边界是否仍明确为 M332BF、还有哪些真机项目未验收。
 在所有者明确要求前，不要创建标签、推送标签或创建 Release；不要读取或输出任何密钥内容。
 ```
 

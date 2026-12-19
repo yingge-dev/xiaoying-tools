@@ -2,6 +2,17 @@
 
 本文件面向使用者和后续维护者。应用内的版本号在 `app/build.gradle.kts` 的 `versionName` / `versionCode`；历史原包见 `artifacts/`。
 
+## 1.2.0 — 刷新率持久保持与自动适配（2026-12-19）
+
+- 修复固定刷新率在锁屏/息屏再亮屏后被恢复成系统默认的问题：锁屏、省电模式、SEVERE 热状态不再让服务自动取消或释放固定档位；系统改档后会自动重新锁定。
+- 修复息屏时厂商显示 activeMode 暂时降低被误判为失败的竞态；固定 policy 仍为 165 Hz 时不再错误释放。亮屏后约 100 ms 级采样即恢复 active=165 / policy=165（M332BF 实测）。
+- 选中档位保存到 `SharedPreferences`（`activeLow` / `activeHigh`）；停止并释放会清除选择；应用被回收后重新打开会自动恢复已选档位。`START_STICKY` 仅作系统愿意重启时的兜底，MIUI 强杀后不保证自动复活。
+- 权限、接口或临时切档失败改为退避重试，不再把已选档位直接丢掉；`su` 权限报错会转成 Root 授权提示。
+- 移除刷新率对 M332BF、1280×2772 与固定四档/六组组合的写死：UI 从本机 `Display.getSupportedModes()` 生成固定档与所有动态组合，Engine 从 `dumpsys SurfaceFlinger` 运行时解析模式和范围；兼容旧的 `refreshRate=` 字段。仅 M332BF / Android 17 已实测，其他机型需保留 SurfaceFlinger 固定模式接口。
+- 底部卡片标题由“关于调度”改为“刷新率说明”，文案与菜单/通知中面向用户的措辞同步改成刷新率/保持/释放；顶部标签改为 `Android / 1.2.0`。
+- 新增 `RefreshOptions` 及 3 个测试、扩充解析/策略测试到共 16 个 JVM 测试；lint 0 error / 本地 6 个既有 warning。
+- 真机验证与安装迁移证据：`docs/evidence/2026-12-19-M332BF-v1.2.0.md`。旧 1.1 测试包、旧字体事务逻辑保持不变。
+
 ## 1.1 — 初始交接快照
 
 - 交付仅适配 Xiaomi M332BF / Android 17 的 Root 刷新率与 HyperOS 主题字体工具。

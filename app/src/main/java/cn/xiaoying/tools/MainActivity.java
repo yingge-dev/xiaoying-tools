@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
     top.addView(icon, lp(dp(34), dp(34), 0, 3));
     TextView title = bold("  小颖工具", 22);
     top.addView(title, lp(0, -2, 1, 0));
-    top.addView(txt("HyperOS   /   1.1.1  ", 12, MUTED));
+    top.addView(txt("Android   /   1.2.0  ", 12, MUTED));
     FrameLayout body = new FrameLayout(this);
     outer.addView(body, lp(-1, 0, 1, 0));
     LinearLayout dock = box(false);
@@ -134,6 +134,9 @@ public class MainActivity extends Activity {
     }
     setContentView(root);
     show(state == null ? 0 : state.getInt("page"));
+    int savedLow = prefs.getInt(RateService.ACTIVE_LOW, 0);
+    int savedHigh = prefs.getInt(RateService.ACTIVE_HIGH, 0);
+    if (savedLow > 0 && savedHigh >= savedLow && !RateService.active) start(savedLow, savedHigh);
     String path = prefs.getString("selected", "");
     if (!path.isEmpty()) load(new File(path), prefs.getString(path, "字体"));
   }
@@ -176,19 +179,26 @@ public class MainActivity extends Activity {
                   }
                 }));
     btn(row, "停止并释放", () -> start(0, 0));
-    LinearLayout fixed = card("固定档位", "选择全局屏幕刷新率，单位 Hz");
-    row = box(false);
-    fixed.addView(row);
-    for (int a : new int[] {60, 120, 144, 165}) choice(row, a, a);
-    LinearLayout dyn = card("动态刷新率", "交互时升档，约 2.2 秒无操作后回落");
-    int i = 0;
-    for (int[] pair :
-        new int[][] {{60, 120}, {60, 144}, {60, 165}, {120, 144}, {120, 165}, {144, 165}}) {
-      if (i++ % 2 == 0) {
+    int[] rates = refreshRates();
+    LinearLayout fixed = card("固定档位", "选择全局屏幕刷新率，单位 Hz（自动读取本机档位）");
+    for (int i = 0; i < rates.length; i++) {
+      if (i % 4 == 0) {
         row = box(false);
-        dyn.addView(row);
+        fixed.addView(row);
       }
-      choice(row, pair[0], pair[1]);
+      choice(row, rates[i], rates[i]);
+    }
+    List<int[]> pairs = RefreshOptions.pairs(rates);
+    if (!pairs.isEmpty()) {
+      LinearLayout dyn = card("动态刷新率", "交互时升档，约 2.2 秒无操作后回落");
+      for (int i = 0; i < pairs.size(); i++) {
+        if (i % 2 == 0) {
+          row = box(false);
+          dyn.addView(row);
+        }
+        int[] pair = pairs.get(i);
+        choice(row, pair[0], pair[1]);
+      }
     }
     LinearLayout x = card("应用例外", "进入例外应用时暂停强制切档，退出后自动继续");
     Switch toggle = new Switch(this);
@@ -200,10 +210,24 @@ public class MainActivity extends Activity {
     x.addView(toggle, lp(-1, dp(42), 0, 2));
     btn(x, "管理额外例外", this::exceptions);
     card(
-        "关于调度",
-        "适配 M332BF · Android 17。通过 Root"
-            + " 前台服务读取交互时间和前台包名。锁屏、省电或严重发热时暂停。停止后若仍有强制标记，会转入灵活调度，手动重启可完整复原。顶部显示系统报告的屏幕档位，核验读数由"
+        "刷新率说明",
+        "自动读取本机支持的刷新率。固定档位由前台服务持续保持，锁屏、省电或发热时不会自动取消；动态档位在触摸时升档，约"
+            + " 2.2 秒后回落。停止后若系统仍保留强制范围，可能需手动重启才能完全复原。顶部显示系统报告的刷新率，核验读数由"
             + " SurfaceFlinger 提供。");
+  }
+
+  int[] refreshRates() {
+    Display display = getWindowManager().getDefaultDisplay();
+    Display.Mode current = display.getMode();
+    Display.Mode[] modes = display.getSupportedModes();
+    float[] sameResolution = new float[modes == null ? 0 : modes.length];
+    int n = 0;
+    if (modes != null)
+      for (Display.Mode mode : modes)
+        if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+            && mode.getPhysicalHeight() == current.getPhysicalHeight())
+          sameResolution[n++] = mode.getRefreshRate();
+    return RefreshOptions.rates(current.getRefreshRate(), Arrays.copyOf(sameResolution, n));
   }
 
   void choice(LinearLayout row, int a, int b) {
@@ -252,9 +276,10 @@ public class MainActivity extends Activity {
   void start(int a, int b) {
     if (a > 0 && !prefs.getBoolean("informed", false)) {
       new AlertDialog.Builder(this)
-          .setTitle("开启 Root 刷新率调度")
+          .setTitle("开启 Root 刷新率保持")
           .setMessage(
-              "服务在后台读取最近交互时间，按需识别前台应用。固定高刷会增加耗电。停止后可能转入灵活调度，完整恢复小米原策略需要手动重启。请先在 Root 管理器授权小颖工具。")
+              "服务会在后台读取交互时间和前台应用，并保持所选刷新率。锁屏、省电模式或发热时不会自动取消固定档位；固定高刷会增加耗电和发热，请自行留意。停止后可能转回系统控制，完整恢复厂商原策略可能需要手动重启。请先在"
+                  + " Root 管理器授权小颖工具。")
           .setNegativeButton("取消", null)
           .setPositiveButton(
               "继续",

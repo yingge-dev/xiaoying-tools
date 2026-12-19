@@ -3,19 +3,20 @@
 [![Android CI](https://github.com/yingge-dev/xiaoying-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yingge-dev/xiaoying-tools/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 
-面向 Xiaomi M332BF（Android 17 / HyperOS）的 Root 工具：切换屏幕刷新率、按交互自动调度，以及备份、替换和恢复系统主题字体。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「字体」两个独立页面。
+面向 Android 的 Root 工具：自动探测本机刷新率并按需固定或随触摸升降，以及备份、替换和恢复系统主题字体。刷新率已在 Xiaomi M332BF / Android 17 上实测，其他机型不再写死白名单；字体目前仍只适配 M332BF / HyperOS 的主题字体通道。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「字体」两个独立页面。
 
 > [!IMPORTANT]
-> 当前版本为 **1.1.1（versionCode 3）**，是限定机型的测试版，不是通用刷新率或字体工具。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
+> 当前版本为 **1.2.0（versionCode 4）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
 
 ## 当前状态
 
 | 范围 | 已知状态 |
 | --- | --- |
-| 源码与构建 | 标准 Gradle Wrapper 构建、7 个纯 JVM 单元测试与 Android lint 已在本地和 GitHub Actions 通过（2026-12-19）；tag 提交 `a3ffcc4` 的 [Android CI 50415879126](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50415879126) 成功。 |
-| 正式发布 | [v1.1.1 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1) 已发布，[Release 工作流 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 成功；APK 的版本、签名证书与 SHA-256 已下载核对。 |
+| 源码与构建 | 标准 Gradle Wrapper 构建、16 个纯 JVM 单元测试（解析、策略判断、刷新率选项）与 Android lint 已在本地通过；v1.2.0 的 GitHub Actions 结果以仓库 Actions 页为准。 |
+| 正式发布 | [v1.1.1 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1) 已发布并通过发布工作流。v1.2.0 使用同一发布密钥签名，是本次真机验证后的更新版本。 |
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
-| 前台服务 | 最终 APK 的长时间运行、快速切档、停止后再开、游戏例外、锁屏/省电/温控暂停、进程被杀等仍需完整实机验收。 |
+| 固定档保持 | 1.2.0 已在 M332BF 上验证：固定 165 Hz 经息屏/亮屏、亮屏后仍为锁屏界面、模拟省电 ON、模拟 SEVERE 热状态、外部强制改档后均保持或自动恢复；详见[真机记录](docs/evidence/2026-12-19-M332BF-v1.2.0.md)。 |
+| 前台服务 | 长时间运行、快速切档、游戏/手动例外、通知权限拒绝等仍需更完整的实机回归；强杀进程后 MIUI 不会自动重启服务，但选择已保存，重新打开 App 会自动恢复。 |
 | 字体 | 1.1 源码修复了临时文件前缀过短的问题，并固定在线字体 SHA-256；下载→保存→预览→应用→恢复全链路仍需复测，特别是真实替换和恢复。 |
 | 恢复 | SurfaceFlinger 的 `DebugEnhance` 标记可能残留；“停止”不保证等于恢复出厂策略，彻底恢复可能需手动重启。 |
 
@@ -23,16 +24,16 @@
 
 ## 功能
 
-- 固定 60、120、144、165 Hz。
-- 动态组合：60–120、60–144、60–165、120–144、120–165、144–165 Hz。
+- 自动读取当前显示器和当前分辨率支持的刷新率档位；M332BF 上为固定 60、120、144、165 Hz 与六组动态组合。
+- 动态组合由本机实际支持的档位两两生成（60–120、60–144、60–165、120–144、120–165、144–165 Hz 是 M332BF 的结果）。
 - APK 前台服务按交互时间切换（约 2.2 秒无操作回落），支持已识别游戏及用户手动添加的应用例外。
-- 锁屏、省电、严重热状态和前台例外时暂停强制切档；通知栏提供“停止调度”。
+- 锁屏、息屏、省电模式和热状态不再自动释放固定档位；外部改档会自动恢复。前台例外仍会让出强制切档，退出后自动恢复；通知栏提供“停止并释放”。
 - 导入 TTF / OTF / TTC 首字面、本地字体库、字形抽查预览。
 - 在线下载 Noto Sans SC / Noto Serif SC，并校验固定 SHA-256。
 - 备份 HyperOS 既有主题字体，替换和恢复；首次备份不会被后续应用覆盖。
 - 中文双页 Dock、玻璃视觉卡片、按钮回弹与短暂流光反馈。
 
-动态模式是 **APK 服务主动调度**，不是更改面板的 LTPO 硬件能力；没有 Magisk 模块或外置常驻脚本。界面是渐变与半透明绘制的玻璃效果，尚未实现真实背景模糊。
+动态模式是 **APK 前台服务按触摸交互主动切换**，不是更改面板的 LTPO 硬件能力；没有 Magisk 模块或外置常驻脚本。锁屏、省电或发热时不自动取消固定档位；固定高刷仍会增加耗电和发热。界面是渐变与半透明绘制的玻璃效果，尚未实现真实背景模糊。
 
 ## 安装包与签名
 
@@ -86,12 +87,13 @@
 | 路径 | 作用 |
 | --- | --- |
 | [`app/src/main/java/cn/xiaoying/tools/MainActivity.java`](app/src/main/java/cn/xiaoying/tools/MainActivity.java) | 双页界面、档位选择、例外、下载与字体预览 |
-| [`app/src/main/java/cn/xiaoying/tools/RateService.java`](app/src/main/java/cn/xiaoying/tools/RateService.java) | 前台服务、单线程调度、暂停/恢复和通知 |
+| [`app/src/main/java/cn/xiaoying/tools/RateService.java`](app/src/main/java/cn/xiaoying/tools/RateService.java) | 前台服务、档位持久化、自动恢复/重试与通知 |
 | [`app/src/main/java/cn/xiaoying/tools/Engine.java`](app/src/main/java/cn/xiaoying/tools/Engine.java) | Root shell、SurfaceFlinger 模式解析、切档、核验与释放 |
 | [`app/src/main/java/cn/xiaoying/tools/Fonts.java`](app/src/main/java/cn/xiaoying/tools/Fonts.java) | 字体校验、本地保存、备份、替换与恢复 |
 | [`app/src/main/java/cn/xiaoying/tools/Root.java`](app/src/main/java/cn/xiaoying/tools/Root.java) | 一次性 Root 命令与超时 |
 | [`app/src/main/java/cn/xiaoying/tools/Glass.java`](app/src/main/java/cn/xiaoying/tools/Glass.java) | 渐变、卡片、按钮回弹和流光绘制 |
 | [`app/src/test/java/cn/xiaoying/tools/CoreLogicTest.java`](app/src/test/java/cn/xiaoying/tools/CoreLogicTest.java) | 纯 JVM 的解析、策略识别、引用和键名测试 |
+| [`app/src/test/java/cn/xiaoying/tools/RefreshOptionsTest.java`](app/src/test/java/cn/xiaoying/tools/RefreshOptionsTest.java) | 按设备刷新率列表生成固定/动态档位的测试 |
 | [`tools/device-tests/Probe.java`](tools/device-tests/Probe.java) | 历史的主动实机探针，不在 APK 内，不是单元测试 |
 | [`docs/`](docs/) | 交接、路线图、构建、测试、发布、来源与证据 |
 | [`artifacts/`](artifacts/) | 1.1 本机测试原包及 SHA-256 |

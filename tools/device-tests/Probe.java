@@ -18,7 +18,7 @@ public class Probe {
             int a = Integer.parseInt(args[i]), b = Integer.parseInt(args[i + 1]);
             e.select(a, b);
             Thread.sleep(2600);
-            int start = e.tick(true, Collections.emptySet(), false);
+            int start = e.tick(true, Collections.emptySet());
             System.out.println(
                 "before "
                     + e.foreground
@@ -44,11 +44,11 @@ public class Probe {
                         "1250")
                     .start();
             Thread.sleep(290);
-            int peak = e.tick(true, Collections.emptySet(), false);
+            int peak = e.tick(true, Collections.emptySet());
             System.out.println("swipe " + peak + " " + Engine.describe(e.run(Engine.POLICY)));
             p.waitFor();
             Thread.sleep(2570);
-            int end = e.tick(true, Collections.emptySet(), false);
+            int end = e.tick(true, Collections.emptySet());
             System.out.println("idle " + end + " " + Engine.describe(e.run(Engine.POLICY)));
             if (start != a || peak != b || end != a) throw new Exception("range mismatch");
           }

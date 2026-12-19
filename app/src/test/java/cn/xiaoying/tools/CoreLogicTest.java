@@ -4,12 +4,34 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
+import java.util.Map;
 import org.junit.Test;
 
 /** JVM-only checks for parsing helpers. These do not exercise device or display behavior. */
 public class CoreLogicTest {
   private static final String ACTIVE_120 =
-      "  activeMode=Display.Mode{id=3, width=1280, height=2772, vsyncRate=120.00 Hz}";
+      "  activeMode={id=3, hwcId=3, resolution=1280x2772, vsyncRate=120.00 Hz, dpi=447.21x447.04}";
+  private static final String FIXED_120 =
+      "activeMode={id=1, hwcId=1, resolution=1280x2772, vsyncRate=120.00 Hz, dpi=447.21x447.04}\n"
+          + "displayManagerPolicy={defaultModeId=1, allowGroupSwitching=false, "
+          + "primaryRanges={physical=[120.00 Hz, 120.00 Hz], render=[120.00 Hz, 120.00 Hz]}}\n"
+          + "debugDisplayModeSetByBackdoor=true";
+  private static final String SF_DUMP =
+      "Pacesetter Display 101\n"
+          + "    renderRate=165.00 Hz\n"
+          + "    activeMode={id=1, hwcId=1, resolution=1280x2772, vsyncRate=165.00 Hz,"
+          + " dpi=447.21x447.04}\n"
+          + "    displayModes=\n"
+          + "        {id=0, hwcId=0, resolution=1280x2772, vsyncRate=60.00 Hz, dpi=447.21x447.04}\n"
+          + "        {id=1, hwcId=1, resolution=1280x2772, vsyncRate=165.00 Hz,"
+          + " dpi=447.21x447.04}\n"
+          + "        {id=2, hwcId=2, resolution=1280x2772, vsyncRate=144.00 Hz,"
+          + " dpi=447.21x447.04}\n"
+          + "        {id=3, hwcId=3, resolution=1280x2772, vsyncRate=120.00 Hz,"
+          + " dpi=447.21x447.04}\n"
+          + "        {id=4, hwcId=4, resolution=1440x3200, vsyncRate=90.00 Hz, dpi=447.21x447.04}\n"
+          + "    displayManagerPolicy={defaultModeId=1, allowGroupSwitching=false}\n";
 
   @Test
   public void measuredReadsTheActiveVsyncRate() throws Exception {
@@ -23,24 +45,96 @@ public class CoreLogicTest {
   }
 
   @Test
-  public void forcedRecognizesFixedPolicyMarkers() {
+  public void parseModesUsesRuntimeIdsAndCurrentResolution() throws Exception {
+    Map<Integer, Integer> modes = Engine.parseModes(SF_DUMP);
+    assertEquals(Arrays.asList(60, 120, 144, 165), Arrays.asList(modes.keySet().toArray()));
+    assertEquals(Integer.valueOf(0), modes.get(60));
+    assertEquals(Integer.valueOf(1), modes.get(165));
+    assertEquals(Integer.valueOf(2), modes.get(144));
+    assertEquals(Integer.valueOf(3), modes.get(120));
+    assertFalse(modes.containsKey(90));
+  }
+
+  @Test
+  public void parseModesAcceptsAnotherRefreshRateSet() throws Exception {
+    String other =
+        "activeMode={id=0, hwcId=0, resolution=1080x2400, vsyncRate=60.00 Hz}\n"
+            + "displayModes=\n"
+            + " {id=0, hwcId=0, resolution=1080x2400, vsyncRate=60.00 Hz}\n"
+            + " {id=1, hwcId=1, resolution=1080x2400, vsyncRate=90.00 Hz}\n"
+            + " {id=2, hwcId=2, resolution=1080x2400, vsyncRate=120.00 Hz}\n"
+            + "displayManagerPolicy={defaultModeId=0}\n";
+    Map<Integer, Integer> modes = Engine.parseModes(other);
+    assertEquals(Arrays.asList(60, 90, 120), Arrays.asList(modes.keySet().toArray()));
+    assertEquals(Integer.valueOf(1), modes.get(90));
+    assertEquals(Integer.valueOf(2), modes.get(120));
+  }
+
+  @Test
+  public void parseModesAcceptsLegacyRefreshRateField() throws Exception {
+    String legacy =
+        "activeMode={id=0, hwcId=0, resolution=1080x2400, refreshRate=60.00 Hz}\n"
+            + "displayModes=\n"
+            + " {id=0, hwcId=0, resolution=1080x2400, refreshRate=60.00 Hz}\n"
+            + " {id=1, hwcId=1, resolution=1080x2400, refreshRate=120.00 Hz}\n"
+            + "displayManagerPolicy={defaultModeId=0}\n";
+    Map<Integer, Integer> modes = Engine.parseModes(legacy);
+    assertEquals(Arrays.asList(60, 120), Arrays.asList(modes.keySet().toArray()));
+    assertEquals(60, Engine.measured(legacy));
+  }
+
+  @Test
+  public void forcedRecognizesFixedPolicyMarkersAndRanges() {
     assertTrue(Engine.forced("debugDisplayModeSetByDebugEnhance=true"));
-    assertTrue(Engine.forced("flag=SetByBackdoor=true"));
+    assertTrue(Engine.forced("debugDisplayModeSetByBackdoor = true"));
     assertTrue(Engine.forced("physical=[144.00 Hz, 144.00 Hz]"));
     assertFalse(Engine.forced("physical=[60.00 Hz, 120.00 Hz]"));
     assertFalse(Engine.forced("overridePolicy=DisplayManagerPolicy{defaultMode=1}"));
   }
 
   @Test
-  public void describeDistinguishesFlexibleAndFixedPolicies() throws Exception {
-    assertEquals("120 Hz  ·  系统灵活调度", Engine.describe(ACTIVE_120 + "\n overridePolicy={}"));
-    assertEquals("120 Hz  ·  固定策略", Engine.describe(ACTIVE_120 + "\nSetByDebugEnhance=true"));
-    assertEquals("120 Hz  ·  系统调度", Engine.describe(ACTIVE_120));
+  public void confirmedRequiresActiveFixedRangeWithoutOverride() throws Exception {
+    assertTrue(Engine.confirmed(FIXED_120, 120));
+    assertFalse(Engine.confirmed(FIXED_120, 165));
+    assertFalse(Engine.confirmed(FIXED_120 + "\noverridePolicy={}", 120));
+    assertFalse(
+        Engine.confirmed(
+            FIXED_120.replace(
+                "physical=[120.00 Hz, 120.00 Hz], render=[120.00 Hz, 120.00 Hz]",
+                "physical=[60.00 Hz, 120.00 Hz], render=[120.00 Hz, 120.00 Hz]"),
+            120));
   }
 
   @Test
-  public void policyQueryKeepsTheFourSpaceIndent() {
-    assertTrue(Engine.POLICY.contains("|^    (overridePolicy|displayManagerPolicy|activeMode)="));
+  public void screenOffPolicyCanHoldWhileActiveModeReportsIdle() throws Exception {
+    String off =
+        FIXED_120.replace(
+            "activeMode={id=1, hwcId=1, resolution=1280x2772, vsyncRate=120.00 Hz",
+            "activeMode={id=3, hwcId=3, resolution=1280x2772, vsyncRate=60.00 Hz");
+    assertFalse(Engine.confirmed(off, 120));
+    assertTrue(Engine.policyConfirmed(off, 120));
+  }
+
+  @Test
+  public void fixedRangeHandlesDecimalRatesByRounding() {
+    assertTrue(Engine.fixedRange("physical=[119.88 Hz, 119.88 Hz]", 120));
+    assertFalse(Engine.fixedRange("physical=[60.00 Hz, 119.88 Hz]", 120));
+  }
+
+  @Test
+  public void describeDistinguishesFlexibleAndFixedPolicies() throws Exception {
+    assertEquals("120 Hz  ·  灵活模式", Engine.describe(ACTIVE_120 + "\n overridePolicy={}"));
+    assertEquals(
+        "120 Hz  ·  固定档位", Engine.describe(ACTIVE_120 + "\ndebugDisplayModeSetByBackdoor=true"));
+    assertEquals("120 Hz  ·  系统自动", Engine.describe(ACTIVE_120));
+  }
+
+  @Test
+  public void policyQueryKeepsTheFieldsNeededForCrossDeviceChecks() {
+    assertTrue(Engine.POLICY.contains("overridePolicy="));
+    assertTrue(Engine.POLICY.contains("displayManagerPolicy="));
+    assertTrue(Engine.POLICY.contains("activeMode="));
+    assertTrue(Engine.POLICY.contains("^debugDisplayModeSetBy"));
   }
 
   @Test

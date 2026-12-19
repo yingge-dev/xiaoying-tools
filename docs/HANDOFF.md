@@ -1,109 +1,115 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.1.1` / `versionCode 3`；仓库整理与正式签名日期 2026-12-19。
+> **交接快照**：应用 `1.2.0` / `versionCode 4`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。
 
 ## 一分钟结论
 
-- 这是一个原生 Java 的 Root Android 工具，只为 Xiaomi M332BF / Android 17（API 37）写死了刷新率适配；`minSdk 31` 只表示可以安装，不表示别的手机可用。
-- 刷新率引擎的六组历史探针结果在 [`refresh-range-evidence.txt`](refresh-range-evidence.txt)。它证明了当时的引擎切档，不等于所有前台服务路径已验收。
-- 字体功能已修复 1.0 的临时文件前缀问题；1.1 的下载、预览、真实替换和恢复尚未完成全链路实机验收。不要覆盖用户现有字体做无关测试。
-- 标准 Gradle 工程、Gradle Wrapper、本地单元测试、lint 和 GitHub Actions 已补齐。本地与远端 `Android CI` 均通过；这不验证刷新率、Root 或字体的真实行为。
-- 原 1.1 本机测试包的签名私钥未提供；正式版从 `1.1.1` 起使用新的固定签名线，不能覆盖旧测试包，旧测试包也不能覆盖正式版。CI debug 包同样不能用于长期升级。详见 [`RELEASING.md`](RELEASING.md)。
+- 刷新率不再写死 Xiaomi M332BF：1.2.0 从系统显示模式实时读取本机支持的刷新率，界面生成对应固定档与动态组合；`Engine` 从 `dumpsys SurfaceFlinger` 解析当前分辨率的模式 ID。**仅 M332BF / Android 17 已实机验证**；其他手机/系统需要在保留 SurfaceFlinger 固定模式接口的前提下自动探测，尚未逐机验证。
+- **固定档保持已修复（M332BF 真机）**：固定 165 Hz 后，息屏/亮屏、亮屏后仍在锁屏界面、系统 Battery Saver ON、模拟 SEVERE 热状态、外部强制改为 60 Hz 后，均保持或自动恢复到 165 Hz 固定范围。服务不再因锁屏、省电、温控而释放；外部改档会被自动纠回。
+- 选中档位写入 `SharedPreferences` 的 `activeLow` / `activeHigh`。应用进程被强杀后选择仍在，重新打开 App 会自动恢复服务；本轮实测 MIUI 没有在强杀后 15 秒内自动重启服务，不能承诺自动复活。
+- 字体功能**仍只适配** M332BF / 当前 HyperOS 主题字体通道，1.1 的临时文件前缀与固定下载哈希修复仍待完整真机验收。不要把刷新率的通用化理解为字体也通用。
+- 1.1.1 Release 和 1.2.0 候选包均由同一把正式 release key 签名（证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`）。密钥与密码只在仓库外本地备份和 GitHub Secrets，不在仓库。
 
 ## 用户确认的需求
 
-- 应用名「小颖工具」，Root APK。
-- 固定 60 / 120 / 144 / 165 Hz，支持六组动态上下限。
-- 面向桌面与第三方应用（尤其视频类应用的滑动场景）；游戏可排除。
-- 本地导入 / 在线下载字体后更换系统全局主题字体，备份并恢复。
-- 毛玻璃风格、按钮按压发光 / 流光及结果反馈。
-- 底部 Dock 的独立刷新率页与字体页，禁止把功能挤在一个页面。
+原始需求：应用名「小颖工具」，Root APK；固定 60/120/144/165 Hz（M332BF）与多组动态上下限；桌面与第三方应用（尤其视频）滑动生效，游戏/手动例外可排除；本地/在线字体、预览、备份、替换、恢复；毛玻璃视觉、按压回弹/流光和结果反馈；底部 Dock 的「刷新率」「字体」两页独立。
+
+2026-12-19 新增要求：
+
+- 固定刷新率不能因锁屏再亮屏而恢复成系统默认；锁屏、省电、发热也不能让设置失效。
+- 底部说明不要叫“关于调度”，改为“刷新率说明”。
+- 刷新率适配要扩展到其他系统/手机，不能只支持 M332BF。
+- 已实机验证的策略：锁屏/息屏、省电模式、SEVERE 热状态不再自动取消固定档位；前台例外仍可按既有产品逻辑让出，退出后恢复。
 
 ## 设备与适配边界
 
-- 已知目标机：Xiaomi M332BF / `warsaw`，Android 17 / API 37，HyperOS `OS4.0.11.0.XHPCNXM`（上一轮记录）。
-- SurfaceFlinger 模式 ID 与 Android `Display.Mode` ID 不同：历史观察为 SF 60=0、165=1、144=2、120=3。必须在运行时从 `dumpsys display` 解析，不能假设顺序。
-- `Engine` 仅接受型号 `M332BF` 与 SDK `37`，并要求显示模式集合恰为 `{60,120,144,165}`。界面支持范围广于实际适配范围，不要据此宣传通用性。
-- 字体路径写死为 `/data/system/theme/fonts/Roboto-Regular.ttf`，并要求 `/system/fonts/MiSansVF_Overlay.ttf` 解析到它。其他 HyperOS 版本、主题通道或机型必须先只读检查，不得直接放宽 `GUARD`。
+- 已实测目标机：Xiaomi M332BF / `warsaw`，Android 17 / API 37，HyperOS `OS4.0.11.0.XHPCNXM`。
+- 历史观察：SF 模式 ID 与 Android `Display.Mode` ID 不同（SF 60=0、165=1、144=2、120=3），所以必须运行时解析，不能假设顺序。1.2.0 仍遵守。
+- 1.2.0 `Engine` 不再检查型号/SDK/分辨率/165 档位白名单；它解析首个 `activeMode={id=… resolution=WxH …}` 与 `displayModes` 中同分辨率的条目，并兼容 `vsyncRate=` / `refreshRate=` 两种字段。模式列表至少要有 1 个可用值。
+- 刷新率切换/恢复仍使用 AOSP SurfaceFlinger 1035（固定 mode）/1036（override policy）接口，需要 Root。Android 17 AOSP 参考仍保留这两个 backdoor；部分 OEM/非 AOSP 系统可能修改或移除接口，目前只会给出错误并重试，没有专用 OEM 适配器。
+- 字体路径与 `Fonts.GUARD` 仍写死 M332BF、`/data/system/theme/fonts/Roboto-Regular.ttf` 与 `MiSansVF_Overlay.ttf` 解析关系；其他机型必须先只读采集，不可直接放宽。
+- UI 顶部标签改为 `Android / 1.2.0`，不再称 HyperOS，以匹配刷新率跨系统定位。
 
 ## 源码地图与运行机制
 
-| 文件 | 职责 / 关键点 |
+| 文件 | 职责 / 1.2.0 要点 |
 | --- | --- |
-| `MainActivity.java` | 构建两个页面；档位来自固定数组；保存 `xPrefs`；管理例外、字体导入/下载/预览。`task()` 用单线程 executor，`busy` 防并发。 |
-| `RateService.java` | 前台服务；静态单线程 `queue` 串行化所有工作；`request` 是最近一次启动请求的 ID；周期用 `schedule` 递归；锁屏/省电/SEVERE 热状态/前台例外时暂停；失败时尝试释放。 |
-| `Engine.java` | 持久 `su` shell；解析模式；1036 控制灵活策略、1035 切固定模式；`lock()` 后读 `dumpsys SurfaceFlinger` 核验实际模式；`release()` 尽力释放。 |
-| `Fonts.java` | 字体容器头与表校验、首字面加载、字形抽查、按 SHA-256 存到 `files/fonts/<hash>.font`；通过 `su` 备份/替换主题字体，`cmp`/`chown`/`chmod`/`restorecon` 校验。 |
-| `Root.java` | 一次性 `su -c`，30 秒超时、输出上限约 1 MB、shell 单引号转义。 |
-| `Glass.java` | 背景径向渐变、卡片、按钮回弹/流光、装饰波形。只做绘制，不是模糊。 |
-| `Probe.java` | 历史主动实机探针，`Engine(false)` 假定以 `app_process` 的 Root 身份运行；会切档并注入 `input swipe`，不在 APK 中。 |
+| `MainActivity.java` | 双页界面；用 `Display.getSupportedModes()` 取当前分辨率的刷新率，`RefreshOptions` 生成固定档/所有动态组合；启动时从 `activeLow/activeHigh` 自动恢复服务；底部卡片标题“刷新率说明”。 |
+| `RateService.java` | 前台服务：选择持久化到 `xPrefs`；`START_STICKY`；`onStartCommand(null)` 读取已保存选择恢复；显式 STOP 清理 `activeLow/activeHigh`；错误不再直接停服，而是关闭 Engine、报告并带退避重试；只在前台例外时 release。 |
+| `Engine.java` | 持久 `su` 根 shell；`parseModes` 运行时发现模式；`lock()` 用 1035、`release()` 尽量清理；`policyConfirmed` 校验固定范围，`confirmed` 再校验 activeMode；`tick` 根据排除应用与交互时间给目标。 |
+| `RefreshOptions.java` | 纯 JVM：排序去重/过滤 30–360 Hz、按当前值兜底、生成所有两两动态组合。 |
+| `Fonts.java` | 仍为 M332BF 字体事务；未改上传/备份/恢复逻辑。 |
+| `Root.java` | 一次性 `su -c`、30 秒超时和 shell 单引号转义。 |
+| `Glass.java` | 绘制、回弹/流光；未改视觉。 |
+| `Probe.java` | 历史主动实机探针，已随 `Engine.tick(checkApp,games)` 新签名更新；只能由人明确执行。 |
 
-### 刷新率数据流
+### 刷新率流程（1.2.0）
 
-1. 用户在 `MainActivity` 点某个档位，`startForegroundService` 把 `low`、`high` 传给 `RateService`。
-2. `RateService` 在静态单线程队列里构造或复用 `Engine`，调用 `select()`，再由 `cycle()` 周期执行 `tick()`。
-3. `Engine.tick()` 用 `dumpsys activity top-resumed` 取前台包名，并依据 `dumpsys power` 的 `lastUserActivityTime` 在上下限之间切换；需要时调用 `lock()`。
-4. `lock()` 调用 `service call SurfaceFlinger 1035`，随后要求观测到非 `overridePolicy` 状态、正确 `vsyncRate` 和 `physical=[hz,hz]`。
-5. 暂停或例外时调用 `release()`：尝试 1035 -1、1036 0，再看是否还有强制标记；残留时退到 1036 1 灵活策略并在界面说明“完整复原请重启手机”。
+1. 用户点档位：`MainActivity.start(low,high)` → `startForegroundService`，并把 `activeLow/activeHigh` 写入 `xPrefs`。UI 档位按钮由当前显示器的同分辨率模式生成。
+2. `RateService.onStartCommand` 持久化选择、`startForeground`，并回到 `START_STICKY`。显式停止（action `…STOP`）清除两个 active 键；系统空 Intent 重启时读取保存的键继续。
+3. `begin/cycle` 只根据排除列表收集前台包名；**不再读取 `isPowerSaveMode()`、`getCurrentThermalStatus()` 或锁屏状态来 pause/release**。`isInteractive()` 仅用于决定息屏时是否只校验固定 policy，不用于取消选择。
+4. `Engine.tick` 计算目标（固定=high；动态按 `lastUserActivityTime` 在 low/high 间切换），需要时 `lock` 调用 1036 0 + 1035 modeId。`lock` 等待 `policyConfirmed`（无 overridePolicy 且 physical 范围等于目标）；亮屏状态由 `RateService` 再核对 `activeMode`。
+5. 固定档每 1 秒、动态每 5 秒读取一次 `dumpsys SurfaceFlinger` 的 activeMode/policy。如果系统在息屏、解锁或外部操作后改了模式，`engine.invalidate()` 会把 `last=-1`，下一轮自动重新 `lock`；息屏时 activeMode 由厂商临时置为 120 不算失败，因为 policy 仍固定 165。
+6. 普通锁定/更新失败进入指数退避重试（1→10 秒），不丢保存的档位；错误会显示在界面/通知。停止并释放会清空选择并尽力恢复系统控制，可能留下灵活模式。
 
-### 字体数据流
+### 字体（未变）
 
-1. 本地导入或在线下载经 `Fonts.save()` 流式写入 `files/fonts`，同时算 SHA-256；在线下载有两款固定摘要。保存前会 `Fonts.load()` 检查容器。
-2. `Fonts.covers()` 只抽查少量中英文和数字，不是完整 cmap 覆盖保证；未通过的字体只能预览，`Fonts.change()` 会再次拒绝。
-3. 应用时要求已有 64 位小写十六进制文件名并验证文件哈希。若首次备份不存在，先复制原字体为 `.xiaoying-original-Roboto-Regular.ttf`；之后用临时文件复制、`cmp`、`chown system:system`、`chmod 0444`、`restorecon` 并要求上下文包含 `theme_data_file`，最后替换并 `cmp`。
-4. 恢复只从首次备份复制回去，不删除备份。主题切换后字体通道可能不同；卸载工具或切换主题前先恢复。
+导入/下载经 `Fonts.save` 流式写 `files/fonts` 并校验 SHA-256；`Fonts.covers` 只是样本抽查；应用/恢复通过 Root 做首次备份、`cmp`、`chown system:system`、`chmod 0444`、`restorecon` 与 `theme_data_file` 检查；不覆盖首次备份。详细边界见 1.1 历史说明与 `Fonts.java`。
 
 ## 已有证据：按来源分层
 
-### A. 本轮仓库整理已执行（2026-12-19，Windows 11）
+### A. 本轮 v1.2.0 真机与构建（2026-12-19，Windows 11 + 已授权 M332BF）
 
-- 用户给的 APK 与交接 zip 内 `artifacts/XiaoyingTools-1.1-local-test.apk` SHA-256 一致：
-  `33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`。
-- 解包后的原始交接 zip SHA-256：
-  `559b3a5b83bbccb24e1948aa4819cdc80d899011ae50839a0393beadcebf3734`。zip 内没有 `.git`、签名密钥或用户数据；主应用源码未发现 token。
-- 标准 Gradle 8.9 Wrapper + AGP 8.7.3 + JDK 17 + Android SDK 35 本地运行
-  `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`：成功；7 个 JVM 测试通过，lint 0 error（保留 6 条非阻断 warning：`DataExtractionRules`、3 条 `DrawAllocation`、`ViewConstructor`、`ClickableViewAccessibility`）。
-- 新增的测试只验证 `Engine.measured/forced/describe` 的解析、策略查询串保留 4 个空格、`RateService.key` 和 `Root.quote`，**没有连接手机**。
-- 1.1 仓库整理时的 `app-debug.apk` 元数据为 `cn.xiaoying.tools`、`versionCode=2`、`versionName=1.1`、`minSdk=31`、`targetSdk=35`；是本机 Gradle 生成的 debug 签名包（v2；证书 `CN=Android Debug`，SHA-256 `e8ad32372dab8e53020773b46c2d397003ca3fdefd4e68b57348b9e7e13a710c`），**没有安装到手机**。
-- Release 签名配置已用仓库外的一次性测试密钥实际跑通：`clean :app:assembleRelease` 成功，`apksigner verify` 通过，证书 `CN=Xiaoying Release Test Only`（SHA-256 `1168d43b367bc7163eabeff879913fdd05fdb7d86281b89f0351dd35c6b79322`）。这是测试用临时密钥，**不是项目发布密钥，也未用于任何 Release**；未配置变量时未签名包可正常生成。
-- **远端 GitHub Actions 已通过**：公开仓库 `yingge-dev/xiaoying-tools`，`main` 提交 `97ed2b9` 的 [Android CI run 50413330048](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50413330048) 成功。下载的 `XiaoyingTools-97ed2b9-debug.apk` SHA-256 为 `0dd3669ddd5c118f4736527fe5c17bf7a2f49d2ad330a06795fae189517f3fa5`，与 `SHA256SUMS.txt` 一致；产物报告 7 个 JVM 测试全通过、lint 0 error / 7 warning（多出的 `OldTargetApi` 是 runner 的 SDK 仓库更新所致）。下载的 CI APK 是 v2 debug 签名（`CN=Android Debug`，每次 runner 证书不同），**未安装到手机**。首次 run 50412301085 因 `android-actions/setup-android@v3` 调用已不存在的 `sdkmanager tools` 失败；改用 `@v4` 并更新 checkout/setup-java/upload-artifact/gradle-actions 的主版本后稳定通过。AGP 与 Gradle Wrapper 是联动工具链，Dependabot 对它们的自动 PR（如 8.13.2 / 8.14.9）已关闭并配置忽略，须另行做迁移验证。
-- **正式签名 Release 已发布并复核（1.1.1）**：标签 [`v1.1.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1) 指向提交 `a3ffcc4`；[Release signed APK run 50416069708](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50416069708) 全步骤成功；同提交的 [Android CI run 50415879126](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50415879126) 也成功。从 Release 下载的 `XiaoyingTools-1.1.1.apk`（67,924 字节）SHA-256 为 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9`，与 Release 的 `SHA256SUMS.txt` 一致；`aapt2` 读到包名 `cn.xiaoying.tools`、`versionCode=3`、`versionName=1.1.1`、`minSdk=31`；`apksigner` 验证通过（v2；1 个签名者；`CN=Yingge, O=Xiaoying Tools, C=CN`；证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`），与本机导出的正式证书指纹一致。正式密钥在仓库外由所有者账户目录保管、Secrets 未进仓库；旧 1.1 测试包/CI debug/正式版互不同签名。**发布包未安装到真机，真机验收仍未完成。**
-- 原历史 APK 仍通过 `apksigner verify`；它是 v3 签名，证书 `CN=Xiaoying Local Test`，SHA-256 `4d538ed969b078c874c7e4b77046334d4dcd25de6d6face4a846a0b471dd3c3f`。它和本次 debug 包签名不同，不能覆盖更新。
-- 源码做了 Google Java Format 2.0 不能运行（需更新 JDK），改用 1.28.0 纯格式化；修复 5 个 lint `WrongConstant`：`Typeface.NORMAL`、`LinearLayout.VERTICAL/HORIZONTAL`、`PackageManager.PERMISSION_GRANTED`，值与原先数字一致。没有改刷新率/字体逻辑。格式化只重排空白与长字符串拼接，单元测试里已断言策略查询串。
-- 所有者确认公开仓库并选择 MIT 源码许可证（`Copyright (c) 2026 yingge-dev`）；第三方参考资料和 Google Fonts 字体仍按其本身许可说明，见 `SOURCES.md`。
-- Android 测试工作进程在含中文的 Windows 路径下 `ClassNotFoundException`；经 ASCII junction 运行同一目录后测试通过。`gradle.properties` 的 `android.overridePathCheck=true` 让 assemble/lint 在中文路径也跑通，但不要把它理解成测试问题已消失。本地 lint 6 个 warning；GitHub 上多一个 `OldTargetApi`，共 7 个。
+完整记录见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。要点：
 
-### B. 上轮交接的实机证据（原始记录，本轮未重跑）
+- **候选 Release 构建**：`versionName=1.2.0`、`versionCode=4`，正式 release key 签名；候选 APK SHA-256 `6ee0402f00645ddf613a1b5ae68fb00cc3f45d318bbb57f68352a4bd1d9db736`（发布标签会重新构建，Release 资产哈希另见发布页/`RELEASING.md`）。本地 `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug :app:assembleRelease` 通过；16 个 JVM 测试（`CoreLogicTest` 13、`RefreshOptionsTest` 3）0 失败，lint 0 error / 6 既有 warning。
+- **旧→新安装**：旧 1.1（versionCode 2，旧 test 证书）先备份 44,195,840 字节 app data 到仓库外，再卸载、装新签名 1.2.0，恢复字体库与 `xPrefs.xml`、修正新 UID 属主。MIUI USB 安装报 `INSTALL_FAILED_USER_RESTRICTED`，通过 Root `pm install -r` 成功。
+- **Root 迁移**：卸载重装后 UID 从 10279 变 10315，KernelSU 旧授权不继承，服务报 `Cannot run program "su": error=13` 并重试；所有者在 Root 管理器重新授权后，重开 App 即恢复 165/165。
+- **UI**：自动检测到固定 60/120/144/165 与六组动态组合；顶部 `Android / 1.2.0`；底部卡片“刷新率说明”；点击固定 165 后 `activeLow=activeHigh=165` 写入。
+- **锁屏/亮屏**：熄屏 3 秒时 `activeMode` 曾被厂商改为 120 Hz，但 policy 保持 `physical=[165,165]`、无 override、DebugEnhance=true；亮屏首个采样约 110 ms 已为 active 165/policy 165，且 `dumpsys window policy showing=true` 的锁屏界面也保持；激活前后服务保持前台。
+- **省电**：模拟拔电（`dumpsys battery set ac/usb/wireless 0`）后 `cmd power set-mode 1`，系统显示 `Battery Saver is currently: ON`；165/165 保持。随后恢复 `set-mode 0` 和 `dumpsys battery reset`。
+- **温控**：`cmd thermalservice override-status 3` 返回 Thermal Status 3（SEVERE），165/165 保持；`cmd thermalservice reset` 回 0。**模拟状态，不等同真实发烫**。
+- **外部改档**：Root 直接 `service call SurfaceFlinger 1035 i32 0` 切到 60/60；服务约 1.36 秒自动恢复 165/165。
+- **动态**：60–165 静止 3 秒为 60/60，触摸滑动后约 350 ms 到 165/165，静止 4 秒回 60/60。
+- **停止/恢复/强杀**：停止并释放清掉 active prefs 并退出固定（到灵活模式/60Hz）；重新选 165 恢复。`kill -9` 应用进程后等 15 秒 MIUI 没自动重启，但 active prefs 保留，重开 App 自动恢复服务与 165/165。**没有设备重启测试和长时间全生命周期压力测试**。
+- 修复过程中还发现：旧候选把“息屏 activeMode 暂时读 120”误判为失败而 `retry→release()`，留下 override；已拆成 `policyConfirmed`（policy 必须固定）与 `confirmed`（交互时还要求 active==目标）并用真机复测通过。
 
-- 仅写 Settings 的上限 165 时，普通交互仍被厂商策略限制 120；`settings get peak_refresh_rate=165` 不证明实际 165。
-- 在该机用 `service call SurfaceFlinger 1035 i32 <SF_MODE_ID>` 成功切四档；过程中要求读到固定的 `vsyncRate` 与 `physical=[hz,hz]`。
-- `refresh-range-evidence.txt` 记录六组范围均按`下限 → 滑动峰值上限 → 静止下限`通过，随后报告转入灵活调度。
-- APK 1.0 双页切换、安装、启动曾通过；1.1 编译、签名、安装、启动通过；其 DEX 曾与本地编译输出核对一致。这些是上一轮陈述，本轮只复核了文件哈希和签名。
-- 上一轮仍明确标注：最终 APK 的后台持续运行、游戏例外、视频应用覆盖（具体视频页）、字体替换与恢复都没有完整验收。
+### B. v1.1.x 仓库/发布证据（保留）
+
+- 原始 APK 与交接 zip 内 `artifacts/XiaoyingTools-1.1-local-test.apk` 相同，SHA-256 `33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；旧 test 证书 `CN=Xiaoying Local Test`，私钥未提供。1.1.1 起不能与旧 1.1 测试包互相覆盖。
+- v1.1.1 正式 Release：<https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1>，tag `v1.1.1` 指向提交 `a3ffcc4`；Release run 50416069708 成功；APK SHA-256 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9`；`apksigner` 通过，证书同上 `CN=Yingge, O=Xiaoying Tools, C=CN` / `5b68…`。
+- Android CI 在 `a3ffcc4`（run 50415879126）和其后的文档提交（run 50416332989）通过；首次远端 CI 暴露 `setup-android@v3` 的 `sdkmanager tools` 失败，升级 `@v4` 及主要 actions 后稳定。
+- v1.1 初始仓库整理：本地 `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` 通过；原交接 zip 的 SHA-256 `559b3a5b83bbccb24e1948aa4819cdc80d899011ae50839a0393beadcebf3734`；初始 ZIP 无 `.git`、私钥或用户数据。
+
+### C. 上轮交接的历史实机证据（没有在本轮重跑）
+
+- 目标机仅写 Settings 上限 165 时实际交互仍被限制 120；`service call SurfaceFlinger 1035 i32 <SF_MODE_ID>` 历史切四档成功；`refresh-range-evidence.txt` 六组范围均下限→滑动峰值上限→静止下限通过。
+- APK 1.0/1.1 曾安装启动、1.1 DEX 曾核对；这些都是上一轮陈述，本轮只复核原包哈希/签名及新版本的真机行为。
+- 原记录：最终 APK 后台长时间、游戏例外、视频应用覆盖以及字体替换/恢复未完整验收。1.2.0 的固定档+锁屏/省电/热覆盖只完成上述 A 节范围，不能替代全部验收。
 
 ## 已知风险与不要误判
 
-- `peak_refresh_rate=165`、`cmd display set-user-preferred-display-mode`、`service call` 返回 `Parcel(NULL)`，都不等于屏幕实际生效；以到点的 SurfaceFlinger 观测为准。
-- 顶部大数字是每 450 ms 读取的 framework `Display.Mode`；`核验读数` 是一次 SurfaceFlinger 快照，可能瞬时不等于顶部。两者不是同一个来源，仍需统一。
-- `Fonts.covers()` 仅是样本抽查；没有覆盖全字库、所有应用嵌入字体或所有系统页面。
-- `release()` 成功可能只代表转到灵活调度；残留 DebugEnhance 标记可能需手动重启手机。不要在未告知用户时重启。
-- 动态模式是 APK 前台服务调度，不是硬件 LTPO 配置。
-- `RateService` 的静态队列、过期回调、`finish()`/`onDestroy()` 和快速更换请求的竞态尚未经系统压力测试；`onStartCommand(stop)` 在无 Engine 时也会先初始化 Root，属于待审阅点。代码审阅未证明线上崩溃，不要凭猜测直接重写。
-- 字体 `GUARD` 依赖固定的图片/符号链接路径；写操作会在临时目录、属主、权限、SELinux 上下文不符时拒绝。新增机型前先只读采集信息。
-- 源码中顶部版本号是写死的值（当前 `1.1.1`），与 Gradle `versionName`、文档、CHANGELOG 可能漂移；改版本时三处同步（或先修成单一来源）。
+- 息屏时 `activeMode` 可能被厂商显示为 120 Hz，而 policy 仍固定 165；不要把静息状态下单个 active 字段当成“未生效”。亮屏可交互时必须以 activeMode + physical 范围双重核对。
+- “固定档在省电/热状态不自动取消”是按用户明确要求实现；这不会关闭 SoC 硬件温控，也不能防止真实过热。长时间 165 Hz 可能增加耗电与发热，UI 已保留提示。模拟 thermal override 不等于真实发热测试。
+- 其他机型/系统仍属未验证：没有白名单不代表所有 OEM 都保留 1035/1036；失败时 UI 会持续重试并显示原因。不要把“自动探测”宣称为通用兼容。
+- App 被强杀/用户在最近任务划掉后，MIUI 可能不自动重启服务；选择仍在，重新打开 App 会恢复。Boot 后未加自动启动；`START_STICKY` 只是系统愿意重启时的兜底。
+- 字体路径、字体写入、下载哈希仍限定 M332BF；`Fonts.covers` 只是小样本。不要把刷新率跨机型能力扩大到字体。
+- 顶部数字仍是 framework `Display.Mode` 每 450 ms 读取；`核验读数` 是 SF 快照，可能瞬时不一致。动态/固定状态消息在息屏时写“息屏保持”，交互后写“已核验”。
+- `onDestroy` 不清理 active prefs；显式停止才清。`queue` 静态与 `request` 版本号仍是并发边界，已加空 Intent 恢复和失败重试，但未做全生命周期压力测试；不要凭猜重写。
 
-## 设备状态（历史记录，不是当前实时状态）
+## 设备状态与本地材料（本轮测试结束时）
 
-上轮交接时没有运行小颖工具调度服务；系统设置保留 `min=60`、`peak=165`、`is_smart_fps=1`、`secure user/miui=120`；SF 可能还有灵活覆盖与 DebugEnhance 标记。此前读到的主题字体 SHA-256 为 `49c8b6be086c3ad78d9bebcbae3b15a229ed7603b56a161e7970f2bb081cc09c`。这些都必须在下一次设备测试前重新读取，不能当作当前事实。
+- 手机已安装 `cn.xiaoying.tools` 1.2.0（versionCode 4，正式签名候选）；当前启用了固定 165 Hz，`activeLow=activeHigh=165`，前台服务运行，SurfaceFlinger active/policy=165/165。测试后已恢复 Battery Saver OFF、Thermal Status 0、充电模拟 reset；屏幕已解锁。
+- 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
+- 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。
+- 工作目录 `E:\deepseek\小颖工具` 的 Git 本地配置含 `http.curloptResolve` 以绕过本网络到 github.com 的 DNS 不通；若 IP 变化，用 `git -c http.curloptResolve=github.com:443:<可用IP> ...`。
 
-仓库没有私钥、密码、token、用户字体、主题文件、应用数据或反编译系统包。若用户提供新的实机结果，请保留原始日志/APK 哈希并标明是哪个版本。
+## 建议下一步
 
-## 立即继续的建议
-
-1. 若要做功能/修 bug：先在 [`ROADMAP.md`](ROADMAP.md) 选一个 P0 或与用户目标一致的小项，按 [`TESTING.md`](TESTING.md) 做最低验证。
-2. 若只有构建环境：先确认 CI 和本地最低门禁都过，再只做静态/单元测试能证明的改动，不要称设备已验证。
-3. 若准备发版：先按 [`RELEASING.md`](RELEASING.md) 配置并离线备份同一把 release key，再递增 `versionCode`/`versionName`、写 CHANGELOG、打 `v<versionName>` 标签并核对 Actions 的签名与 SHA-256。
+1. 更新/合并本文件后再跑全门禁；提交并推送 v1.2.0，等 Android CI，再做 `v1.2.0` 标签的 Release workflow；下载 Release 资产核对签名仍为 `5b68…`。
+2. 在其他系统/手机上按 `TESTING.md` 只读采集并反馈模式 dump；如果 OEM 不保留 1035/1036，再评估标准 `cmd display`/Settings 的兜底适配层（目前未实现，也不宣称可用）。
+3. 继续原有 P0：真实耗时热压力、字体事务、长时间服务/快速切换压力测试。不要把本轮的模拟省电/热状态写成真实极限条件已通过。

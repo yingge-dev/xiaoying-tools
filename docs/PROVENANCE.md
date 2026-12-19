@@ -25,6 +25,13 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 补齐 CI、签名 Release 工作流、Dependabot、PR/issue 模板、跨 AI 入口、交接/路线图/测试/发布文档。
 - 没有修改原测试 APK、原探针输出 `refresh-range-evidence.txt`、应用图标、布局逻辑、刷新率切换算法或字体写入事务。
 
+## v1.2.0 的本轮改动与证据
+
+- 刷新率服务改为持久保持：选择写入 `activeLow/activeHigh`；锁屏/息屏、省电、热状态不再自动释放；外部改档自动恢复；错误带退避重试；启动时按保存的选择恢复。
+- `Engine` 改为运行时探测当前分辨率的显示模式（去掉 M332BF/SDK/1280x2772/固定档位的白名单）；UI 用 `Display.getSupportedModes()` 生成固定档和动态组合，并新增 `RefreshOptions`。字体事务仍限定 M332BF，未改。
+- 界面底部改为“刷新率说明”，顶部标签改为 `Android / 1.2.0`。
+- JVM 测试从 7 个扩到 16 个；M332BF 真机验证（锁屏/亮屏、省电模拟、热状态模拟、自愈、动态、停止/重选、强杀重开恢复）见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。
+
 ## 证据等级
 
 | 证据 | 位置 | 能证明 | 不能证明 |
@@ -32,6 +39,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 | 本轮文件/哈希/签名检查 | `docs/HANDOFF.md` A 节 | 两份 APK 一致、原包/新 debug 包证书不同、zip 无密钥 | 任何刷新率/字体实际行为 |
 | 本轮标准 Gradle 构建、7 个 JVM 测试、lint | `docs/HANDOFF.md` A 节；CI 日志 | 源码能编译、纯解析逻辑通过、静态检查无 error | 真机服务、UI、Root、字体 |
 | 正式签名 `v1.1.1` 与 Release 工作流 | GitHub Release、`HANDOFF.md` A 节；run 50416069708 | 可安装包由固定正式密钥签名，版本/哈希/资产一致 | 真机行为；离线备份是否完成由所有者负责 |
+| v1.2.0 真机持久/自愈/动态/停止 | `docs/evidence/2026-12-19-M332BF-v1.2.0.md` | 指定 M332BF / Android 17 候选包上的行为与测量 | 其他机型/系统、实际长时间发热、全部服务生命周期 |
 | 历史 `Engine` 探针输出 | `refresh-range-evidence.txt` | 当时目标机六组范围能按上下限切换 | 最终 APK 的全部服务、字体或长期稳定性 |
 | 历史说明 | `HANDOFF.md` B 节 / 原交接文字 | 前一位维护者的观察和陈述 | 本轮未重跑，不能升级为本轮实测 |
 
@@ -42,6 +50,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 远端 run 50413330048 的 debug APK artifact 下载后 SHA-256 与随附 `SHA256SUMS.txt` 一致（`0dd3669ddd5c118f4736527fe5c17bf7a2f49d2ad330a06795fae189517f3fa5`），7 个 JVM 测试通过，lint 0 error / 7 warning。该 CI 结果不包含真机行为。
 - 正式签名 Release：[小颖工具 v1.1.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.1.1)，tag 指向提交 `a3ffcc4`，Release 工作流 run 50416069708 成功。`XiaoyingTools-1.1.1.apk` SHA-256 `fa14fa4b0198048b1e8eb7c05162cc99b7b01bd938e90608200ff1674f761ef9` 与 `SHA256SUMS.txt` 一致；`aapt2` 验证 `versionCode=3` / `versionName=1.1.1`；`apksigner` 验证 v2 签名通过，签名者证书 `CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。
 - 正式签名密钥与密码只保存在所有者本地仓库外目录及 GitHub Encrypted Secrets，仓库不包含。该 Release 只是签名发布与构建证据，**没有新增真机验收**。
+- v1.2.0 使用同一正式签名线，源码修改与真机验证记录见 `docs/evidence/2026-12-19-M332BF-v1.2.0.md`；它的 Release 资产与 hash 以发布后 `HANDOFF.md`/`RELEASING.md` 的更新为准。
 - 原 `setup-android@v3` 失败详情、修复 PR 和后续运行可在仓库 Actions/PR 历史中复查。历史失败不作为当前状态。
 
 ## 隐私与安全

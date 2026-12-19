@@ -88,7 +88,7 @@ Gradle 的本地对应环境变量是 `ANDROID_KEYSTORE_PATH`（指向本地临�
 2. **更新版本文档。** 在 `app/build.gradle.kts` 递增：
    - `versionCode`：整数，每次发布 +1，不能复用；
    - `versionName`：面向人的版本，例如 `1.2`。
-   - 同时更新 `MainActivity.java` 顶部写死的 `HyperOS / 1.1` 标签（在 XY-09 完成前必须手改），以及 `CHANGELOG.md` 的版本小节。
+   - 同时更新 `MainActivity.java` 顶部写死的 `Android / <当前版本>` 标签（在 XY-09 完成前必须手改），以及 `CHANGELOG.md` 的版本小节。
 3. **运行门禁并提交。**
    ```sh
    ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug

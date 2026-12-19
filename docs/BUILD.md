@@ -55,7 +55,7 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
 含义：
 
-- `testDebugUnitTest`：运行 JVM 测试（当前 7 个，只测纯解析/字符串辅助逻辑）。
+- `testDebugUnitTest`：运行 JVM 测试（当前 16 个，覆盖模式/范围解析、策略、字符串辅助和刷新率选项生成，不是 Android 真机测试）。
 - `assembleDebug`：生成 `app/build/outputs/apk/debug/app-debug.apk`。
 - `lintDebug`：Android lint；当前要求 0 error。非阻断 warning 见下（本地 6 条，GitHub 上 7 条）。
 

@@ -1,6 +1,6 @@
 # 验证清单
 
-验证结果按强度记录：**静态检查 / JVM 单元测试 / APK 构建与签名核验 / 真机只读观察 / 真机主动操作**。低一级的结果不能替代高一级。每次真机测试前先确认手机、系统、Root 管理器、APK 版本与 SHA-256，并取得设备持有者同意。
+验证结果按强度记录：**静态检查 / JVM 单元测试 / APK 构建与签名核验 / 真机只读观察 / 真机主动操作**。低一级的结果不能替代高一级。每次真机测试前先确认手机、系统、Root 管理器、APK 版本与 SHA-256，并取得设备持有者同意。1.2.0 的 M332BF 实测记录见 [`evidence/2026-12-19-M332BF-v1.2.0.md`](evidence/2026-12-19-M332BF-v1.2.0.md)。
 
 ## 1. 每次代码改动的最低门禁
 
@@ -12,27 +12,22 @@ Windows 用 `.\gradlew.bat`；若在含中文的路径下测试器报 `ClassNotF
 
 通过标准：
 
-- `testDebugUnitTest` 全部通过（当前 7 个纯 JVM 测试）。
+- `testDebugUnitTest` 全部通过（当前 16 个纯 JVM 测试：模式/范围解析、策略识别、shell 转义、刷新率选项生成）；它们**不能**代替 Android 服务/真机验证。
 - `assembleDebug` 成功生成 `app/build/outputs/apk/debug/app-debug.apk`。
-- `lintDebug` 0 error；warning 数量和新增项要有意识，不要静默忽视新增 error/warning。
-- 检查 `git diff --check`；确认没有改动真实手机的脚本被自动执行。
+- `lintDebug` 0 error；当前本地 6 条、GitHub runner 7 条既有 warning（详见 `BUILD.md`），不要静默新增 error。
+- 检查 `git diff --check`；确认没有把测试脚本自动执行的写设备命令混进纯构建流程。
 
 ## 2. 历史 APK 和构建产物核验
 
-历史原包的 `artifacts/SHA256SUMS` 记录：
+原历史测试包：
 
 ```sh
 (cd artifacts && sha256sum -c SHA256SUMS)
 ```
 
-PowerShell：
+PowerShell：`Get-FileHash -Algorithm SHA256 artifacts\XiaoyingTools-1.1-local-test.apk`，应等于 `33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`。
 
-```powershell
-Get-FileHash -Algorithm SHA256 artifacts\XiaoyingTools-1.1-local-test.apk
-# 应等于 33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1
-```
-
-新构建的 APK：
+新 APK：
 
 ```sh
 aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk
@@ -40,85 +35,94 @@ apksigner verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.a
 sha256sum app/build/outputs/apk/debug/app-debug.apk
 ```
 
-用 Windows SDK 时把 `aapt2` / `apksigner` 写为 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `.exe` / `.bat`，校验和用 `Get-FileHash -Algorithm SHA256`。检查包名、versionCode/versionName、min/target SDK、签名证书和 SHA-256。Debug 签名与原测试包的签名不同，不能拿 debug 包覆盖更新原包。
+Windows SDK 用 `$env:ANDROID_HOME\build-tools\35.0.0\` 下的 `aapt2.exe` / `apksigner.bat`，校验和用 `Get-FileHash -Algorithm SHA256`。核对包名 `cn.xiaoying.tools`、versionCode/versionName、min/target SDK、证书指纹、SHA-256。**原 1.1 local-test、CI debug、正式 1.1.1+/1.2.0 是不同签名线**，不能互相覆盖。正式版本证书应为 `CN=Yingge, O=Xiaoying Tools, C=CN`，SHA-256 `5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。
 
 ## 3. 应用 UI（不需要 Root 的部分）
 
-- 应用名为「小颖工具」，启动后底部 Dock 同时可见「刷新率」「字体」两项。
-- 点「刷新率」只展示刷新率页，点「字体」只展示字体页；两页不挤在一起，旋转/重建后当前页保持。
-- 卡片、渐变背景正常，底部 Dock 不遮内容；不同屏幕缩放下可滚动。
-- 按钮按下有回弹、选中态和短暂流光，点击后有文字反馈；选择某个档位后对应高亮。
-- 字体页：字形预览、导入、本地字体库、Noto 下载、首次应用、检查备份、恢复入口均可见可点；无字体时点击应用应提示先选择字体。
-- 权限拒绝、无网络、文件不存在、字体损坏等错误要出现中文提示，不应静默失败。
+- 应用名「小颖工具」，底部 Dock 同时可见「刷新率」「字体」，点击只切换对应页；旋转/重建后页面保持。
+- 刷新率页自动列出当前设备支持的固定档和所有动态组合；M332BF 应看到固定 60/120/144/165 和六组动态；其他机型显示自己的档位，不出现硬编码越权档位。
+- 顶部标签 `Android / 版本号`（1.2.0 不再是 HyperOS）；顶部大数字为系统报告的刷新率。
+- 底部卡片标题必须是 **「刷新率说明」**，说明应准确写：自动读取本机刷新率、固定档在锁屏/省电/发热时不自动取消、动态随触摸回落、停止释放的恢复边界；不出现“关于调度”或“锁屏/省电/发热时暂停”。
+- 卡片、渐变、底部 Dock 不遮内容；按钮有回弹/流光和点击反馈；选中档位高亮。
+- 字体页仍可见字形预览、导入、本地库、Noto 下载、备份/应用/恢复入口；无字体时提示先选择；错误显示中文。
 
-这些项目需要安装到目标机或可用的 Android 环境人工确认；当前仓库没有 UI 自动化测试。
+## 4. Root 实机：刷新率
 
-## 4. Root 实机：刷新率（会改变设备状态）
-
-> 只允许在用户明确同意、了解恢复方法、保存好工作后执行。先记录现状。不要用日常主力使用时机做破坏性试验。
+> 会改变设备状态。先确认用户明确同意并记录当前设置与恢复方式。
 
 ### 4.1 只读基线
 
-1. 记录手机型号、Android/HyperOS 版本、Root 管理器和授权状态。
-2. 通过 Root 读取并保存 `dumpsys SurfaceFlinger`（至少 `activeMode`、`physical=[...]`、`debugDisplayModeSetBy*`、`overridePolicy`、`displayManagerPolicy`）、`dumpsys display` 的显示模式记录、相关 Settings 值。
-3. 若运行 `tools/device-tests/Probe.java`，确认它不在 APK 内、会主动切档并滑动，只可在允许的页面执行。
-4. 记录起始 APK 的 SHA-256 和开始时间；不要将 Settings 值当成实际模式。
+记录型号、Android/HyperOS 版本、Root 管理器、当前 APK SHA-256，以及 `dumpsys SurfaceFlinger` 中 `activeMode`、`displayManagerPolicy`/`overridePolicy` 的 `physical=[...]`、`debugDisplayModeSetBy*`。先确认屏幕是否 `showing=true`（锁屏）或 `isInteractive`，别把息屏时的 activeMode 当作亮屏体验。
 
-### 4.2 固定档与动态范围
+### 4.2 固定档持久与自动恢复（1.2.0 核心验收）
 
-1. 固定 60 / 120 / 144 / 165，各用 `dumpsys SurfaceFlinger` 确认 `activeMode`、`vsyncRate` 和 `physical`，每个档位至少稳定观察几秒，而不只看 Settings 或顶部数字。
-2. 六组动态范围（60–120、60–144、60–165、120–144、120–165、144–165）分别做：静止至少 3 秒 → 滑动并采样 → 再静止至少 3 秒。记录闲置→交互→闲置的切换和目标 `physical` 范围。
-3. 在桌面、非视频列表、视频详情页的播放与滑动评论分别验证；视频源 fps 与屏幕 Hz 分开记录。
-4. 连续快速点不同档位或停止/再启动，确认只有一个有效调度、最终状态对应用户最后一次请求，不出现旧回调抢占。
-5. 停止、强停、进程被杀后重新读取 SF 与 Settings；记录残留标记。完整清除 DebugEnhance 可能必须重启手机，**重启前先告知设备持有者**。
-6. 如需核对原测试包与新的 APK：不覆盖安装（签名不同），先恢复已更换字体并保存数据，再卸载旧测试包、安装新包。
+1. 在界面选固定 165。确认 `xPrefs.xml` 写入 `activeLow=activeHigh=165`；亮屏稳定后 SF `activeMode=165`，policy `physical=[165,165]`、无 `overridePolicy`。
+2. **熄屏→亮屏→锁屏**：按电源键熄屏 3–5 秒，记录 SF（厂商可能在 off 时将 active 显示为 120，重点看 policy 是否仍 165、无 override）；再唤醒，在回到锁屏界面时立刻采样并在 0.5–1 秒后再采样。应看到 active=165、policy=165；**锁屏界面不能显示已退回系统默认**。1.2.0 M332BF 候选在亮屏首个采样约 110 ms 已 165/165，`showing=true` 时保持。
+3. **Battery Saver**：可在已授权机器模拟：
+   ```sh
+   adb shell dumpsys battery set ac 0
+   adb shell dumpsys battery set usb 0
+   adb shell dumpsys battery set wireless 0
+   adb shell dumpsys battery set status 3
+   adb shell cmd power set-mode 1
+   # 观察 "Battery Saver is currently: ON" 与 SF 165/165
+   adb shell cmd power set-mode 0
+   adb shell dumpsys battery reset
+   ```
+   测试结束必须恢复。若设备实际关闭充电或拔不掉线，以真正的开关为准，模拟仅证明系统开关状态。
+4. **热状态**：仅做可逆的软件覆盖，不制造真实过热：
+   ```sh
+   adb shell cmd thermalservice override-status 3
+   # dumpsys thermalservice -> Thermal Status: 3；SF 应为 165/165
+   adb shell cmd thermalservice reset
+   ```
+   真实发烫/长时间高刷压力仍须单独记录，不要把 override 说成真实热测试。
+5. **外部改档自愈**：保持 App 服务在运行，用 *用户明确同意的测试命令* 把模式改为 60（M332BF SF id 0）或别的已存在模式；1.2.0 应在数秒内检测到并恢复固定 165/policy 165（候选约 1.36 s）。随后确认不会无限循环重复 `setDesiredMode`。
+6. **进程与偏好**：`kill -9` App 进程后等待十几秒，记录服务是否被系统 `START_STICKY` 重启；在 MIUI 1.2.0 实测没有自动重启，但 `activeLow/High` 仍在，**重新打开 App 会恢复服务并回到 165/165**。不要声称已保证强杀自动复活。显式“停止并释放”会清掉 active prefs，重启 App 不应再自动越权重锁。
+7. **停止**：点“停止并释放”后应看到 active prefs 被删、SF 退出固定范围（可能仍为灵活模式，必要时重启复原）；再次选择固定档应能恢复。停止/失败/重试不能留下无人管理的旧 Engine 或把新选择覆盖。
+8. **重启手机**尚未自动验收：当前无 boot receiver；重开 App 才会按保存的选择恢复。若未来新增开机恢复，必须单独验证 FGS 限制与恢复动作。
 
-历史参考记录：[`refresh-range-evidence.txt`](refresh-range-evidence.txt) 只覆盖引擎探针六组范围；不能代替本节全部项目。
+### 4.3 动态档、例外与通知
 
-### 4.3 暂停、例外与通知
+1. 选 60–165（或本机一对低/高档），静止至少 3 秒应走 low，注入触摸/滑动后应升 high，再静止 3 秒回 low；分别记录 SF active/physical，不把 Settings/顶部数字当唯一证据。
+2. 已识别游戏/手动例外：进入应 release/让出，退出应自动恢复固定或动态；记录前台包名。无对应游戏则记未覆盖。
+3. 通知权限拒绝/授予、通知栏“停止并释放”、锁屏通知、省电/热切换下界面与前台服务状态。现有 1.2.0 候选只验证了基本通知存在，未完成所有这些分支。
+4. 快速连续点不同档位、停止再开、切换动态/固定、失败重试后仍对应最后一次选择；1.2.0 尚未做完整压力回归。
 
-1. 自动识别游戏及手动例外应用：进入时暂停强制切档，退出后自动恢复；分别记录最终读数与前台包名。没有游戏安装时标记“未覆盖”，不要臆测。
-2. 锁屏、省电模式、SEVERE 及以上热状态时暂停，解除后恢复；热状态不可人为制造时只记录实际可测部分。
-3. 拒绝通知权限后仍检查前台服务和操作反馈；授予权限后检查通知栏“停止调度”可用。
-4. 强杀应用、从最近任务移除、服务系统回收后检查是否残留调度或策略标记。
+## 5. 其他机型/系统适配验收
 
-## 5. Root 实机：字体
+1. 先记录 `getprop ro.product.model`、`ro.build.version.sdk`、厂商 ROM 版本；检查是否有 Root。1.2.0 不再有型号白名单，但**有 root 和有 SurfaceFlinger 接口不是一回事**。
+2. 只读采集 `dumpsys SurfaceFlinger`（必须能看到 `activeMode`/`displayModes` 的 resolution 与 vsyncRate/refreshRate）和屏幕实际分辨率；对照 UI 自动列出的固定档是否与系统真实支持一致。
+3. 先备份可恢复状态，再仅测试一个固定档和一个动态上下限：用 `dumpsys SurfaceFlinger` 验证 active=165/目标、`physical` 固定范围（或你的系统等效字段）、`overridePolicy` 状态；测试“停止并释放”能回到系统控制。不要在不能恢复的未知 ROM 上直接切高刷。
+4. 如果接口不生效：保留 `dumpsys` 输出、`cmd display get-user-preferred-display-mode`、系统 Settings 值与错误提示，提交适配请求；当前没有针对 ColorOS/OriginOS 等的 OEM 适配器，不要假称已支持。
+5. 其他机型结果请新建 `docs/evidence/<日期>-<机型>-v<版本>.md`，包含 APK SHA-256、命令输出与未覆盖项，不改历史证据。
 
-> 字体写入会改变真实系统主题文件。不要拿用户现有字体做无关测试；先在临时路径或用户明确同意并已有备份的情况下做。
+## 6. Root 实机：字体（仍限定 M332BF）
 
-### 5.1 导入与预览
+> 字体写入改变真实系统主题文件。不要拿用户现有字体做无关测试；先确认备份与路径。
 
-1. 有效 TTF、OTF、TTC 首字面、损坏或截断文件、缺少中文字形的字体、>80 MB 文件、<1 KB 文件。
-2. 重复导入同一字体、从本地库选择、取消文件选择、无网络、下载中断、在线源哈希变化；在线失败不得留下伪成功或损坏字体。
-3. 1.0 的 `Prefix string too short` 应不再出现（1.1 把临时前缀改为 `xyfont-`），但必须实际跑过下载→保存→预览→字形检查才算验证。
-4. 抽查通过不等于全字库覆盖；缺字时显示“仅预览”，不可应用。
+1. 有效 TTF/OTF/TTC 首字面、损坏/截断、缺中文字形、>80 MB、<1 KB；重复导入、取消选择、无网/断网、在线哈希变化。
+2. 确认 1.0 的 `Prefix string too short` 不再出现（1.1 改为 `xyfont-` 前缀）；下载→保存→预览→字形抽查都实测后才算通过。
+3. 先在临时目录验证首次备份不被覆盖、失败不改目标、权限/属主/SELinux 上下文、失败清理；真实替换前记录原始哈希/属主/权限/上下文与备份。
+4. 经用户明确确认后应用：`cmp`/哈希、`system:system`、`0444`、`theme_data_file`；重启后检查系统与各应用；恢复后再次核对原始状态。不是所有应用都会使用全局主题字体。
 
-### 5.2 备份、应用与恢复
+## 7. 压力与回归场景
 
-1. 先在临时目录验证事务：首次应用时备份不被后续应用覆盖；失败时目标字体不变；临时文件清理；正确处理权限/属主/SELinux 上下文。
-2. 真实替换前确认当前主题字体通道符合 `GUARD`，记录原始文件哈希、属主、权限、SELinux 上下文和备份位置/哈希。
-3. 经用户明确确认后应用字体：核对当前目标与所选字体 `cmp` 一致，`system:system`、`0444`、`theme_data_file` 上下文。
-4. 重启后检查系统界面与第三方应用；并非每个应用都使用全局主题字体，不能宣传“所有应用必然变化”。记录实际观察到的应用和例外。
-5. 选择“恢复首次备份”：再次核对哈希、权限、上下文、重启效果，确认原始字体回到原状态。
-6. 若中途失败或权限/上下文不符，记录原始输出并恢复；不要继续覆盖。
+- 动态切档时锁屏/解锁、切换前台、打开省电、拔插充电；测试后恢复系统状态。
+- 快速 `start → start → stop → start`、服务错误重试、进程被杀再打开、Activity 旋转/销毁。
+- 连续锁屏/亮屏 20+ 次观察是否有模式漂移、资源泄漏或 `setDesiredMode` 高频重复；这是 1.2.0 后仍建议做的耐久性测试。
+- 系统升级/重启后重新做只读基线，不要假定上一版兼容。
 
-## 6. 压力与回归场景
+## 8. 结果记录模板
 
-- 动态切档时同时锁屏/解锁、切换前台应用、打开省电模式、拔插充电线（按实际触发情况）。
-- `start → start → stop → start` 高速重复；服务失败后再次启用。
-- 下载大字体时旋转、切后台、返回，再检查是否能恢复；Activity 销毁后旧任务不得崩溃。
-- 重新启动手机或升级系统后，重新运行只读基线并确认适配仍成立；不要假定 HyperOS 升级前后行为一致。
-
-## 7. 结果记录模板
-
-放在 issue、PR 或新的 `docs/evidence/` 文件中；不要修改历史记录冒充新证据。
+放在 issue、PR 或新的 `docs/evidence/` 文件中；历史证据不覆盖。
 
 ```text
 日期/时间（带时区）：
 提交/版本/APK SHA-256：
-设备型号 / codename / Android / API / HyperOS：
+设备型号 / codename / Android / API / ROM：
 Root 管理器及版本：
-起始状态（SF 字段、Settings、字体哈希）：
+初始状态（SF 字段、Settings、字体哈希、screen/keyguard 状态）：
 执行步骤和命令（原样）：
 观察结果（带时间点的输出、截图路径）：
 与期望的差异：
@@ -127,4 +131,4 @@ Root 管理器及版本：
 执行人是否确认可以重启手机：
 ```
 
-只有实际观测到的结果才能写进“已验证”；测试失败就留下失败输出与复现步骤。
+只有实际观测写进“已验证”；失败留下输出和复现步骤。
