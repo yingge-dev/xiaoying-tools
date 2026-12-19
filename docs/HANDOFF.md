@@ -1,12 +1,12 @@
 # 给后续 AI / 开发者的交接
 
-> **交接快照**：应用 `1.4.0` / `versionCode 11`；最后验证日期 2026-12-19。
+> **交接快照**：应用 `1.4.1` / `versionCode 12`；最后验证日期 2026-12-19。
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.3.3](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)
+> 当前正式发布：[小颖工具 v1.4.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.4.1)
 >
-> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md`](evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md)。
+> 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.4.1-file-terminal-tweaks.md`](evidence/2026-12-19-M332BF-v1.4.1-file-terminal-tweaks.md)。
 
 ## 一分钟结论
 
@@ -206,7 +206,7 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.3.3 **正式 Release**（versionCode 10，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。**系统主题字体保持 Porsche（hash 49c8…），应用前备份同样为 49c8…；字体页预览为 Porsche-Sans-Ultra.ttf 并显示“已应用”。** 电话 App 闪退已修：`/data/system/theme/fonts` 权限从 0771 改为 0755，com.android.contacts PID 17112 存活并可打开首次引导弹窗。刷新率 fixed 165/165，服务/Keeper 正常。本地字库 6 个标签，超粗黑体 OTF 被拦截。
+- 手机已安装 `cn.xiaoying.tools` 1.4.1 **正式 Release**（versionCode 12，root `pm install -r` 覆盖；数据、UID、Root 授权保持），四页 Dock 文件管理/终端已上。系统主题字体保持 Porsche（hash 49c8…），应用前备份同样为 49c8…；字体页预览为 Porsche-Sans-Ultra.ttf 并显示“已应用”。`/data/system/theme/fonts` 权限保持 0755，电话 App 正常。刷新率 fixed 165/165，服务/Keeper 正常。本地字库 6 个标签，超粗黑体 OTF 被拦截；私有脚本库有 `扫描脚本.sh`（测试示例）。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。

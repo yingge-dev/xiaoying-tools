@@ -3,17 +3,17 @@
 [![Android CI](https://github.com/yingge-dev/xiaoying-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yingge-dev/xiaoying-tools/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 
-面向 Android 的 Root 工具：自动探测本机刷新率并按需固定或随触摸升降，以及备份、替换和恢复系统主题字体。刷新率已在 Xiaomi M332BF / Android 17 上实测，其他机型不再写死白名单；字体目前仍只适配 M332BF / HyperOS 的主题字体通道。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「字体」两个独立页面。
+面向 Android 的 Root 工具：自动探测本机刷新率并按需固定或随触摸升降，备份、替换和恢复系统主题字体，并提供双栏文件管理与 `.sh` 脚本终端。刷新率已在 Xiaomi M332BF / Android 17 上实测；字体目前仍只适配 M332BF / HyperOS 的主题字体通道。原生 Java Android 应用，无第三方运行时库，底部 Dock 分为「刷新率」「文件管理」「终端」「字体」四页。
 
 > [!IMPORTANT]
-> 当前版本为 **1.4.0（versionCode 11）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
+> 当前版本为 **1.4.1（versionCode 12）**。刷新率档位从当前设备实时读取，但跨品牌/SurfaceFlinger 兼容性仍未逐机验证；字体仍限定 M332BF / HyperOS。标准 Gradle 构建通过不等于全部真机行为已经验收；请先读[当前状态](#当前状态)。
 
 ## 当前状态
 
 | 范围 | 已知状态 |
 | --- | --- |
-| 源码与构建 | 标准 Gradle Wrapper 构建、19 个纯 JVM 单元测试（解析、策略判断、刷新率选项、Keeper 边界、在线字体源校验）与 Android lint 通过；提交 `2708d1e` 的 [Android CI 50438457299](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50438457299) 成功。 |
-| 正式发布 | [v1.3.3 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3) 已发布，[Release 工作流 50438595424](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50438595424) 成功；APK 的版本、签名证书与 SHA-256 已下载核对，并已安装到手机。 |
+| 源码与构建 | 标准 Gradle Wrapper 构建、19 个纯 JVM 单元测试（解析、策略判断、刷新率选项、Keeper 边界、在线字体源校验）与 Android lint 通过；提交 `db82128` 的 [Android CI 50441260691](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50441260691) 成功。 |
+| 正式发布 | [v1.4.1 正式签名版](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.4.1) 已发布，[Release 工作流 50441413643](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50441413643) 成功；APK 的版本、签名证书与 SHA-256 已下载核对，并已安装到手机。 |
 | 刷新率引擎 | 四个固定档、六组动态范围在目标机上有历史 `Engine` 探针实测记录，见 [`docs/refresh-range-evidence.txt`](docs/refresh-range-evidence.txt)。 |
 | 固定档保持 | 1.2.0 验证了息屏/亮屏、锁屏、模拟省电 ON、模拟 SEVERE 热状态和外部改档自愈；1.2.1 增加 Keeper，可从最近任务划掉后自动拉起服务；1.2.2 新增 **右滑/返回隐藏到后台（移出最近任务，不杀进程）后锁屏 3 秒，亮屏首个采样约 140 ms 仍 fixed 165/165**；点通知栏回 App。详见[1.2.2 记录](docs/evidence/2026-12-19-M332BF-v1.2.2-hide-to-background.md)。 |
 | 前台服务 | 1.2.1 增加 root shell Keeper。1.2.2 起，**右滑返回或点「隐藏到后台」会把界面隐藏到后台并移出最近任务，刷新率继续；通知栏的「打开小颖工具」或点通知正文可回来**。如果从最近任务划掉 App，MIUI 仍会杀进程，Keeper 自动恢复不能保证锁屏瞬间完全无感；请使用隐藏入口。长时间运行、快速切档、游戏/手动例外、通知权限拒绝等仍需更完整实机回归。 |
@@ -37,12 +37,13 @@
 - 在线字体：Noto Sans SC（黑体）、Noto Serif SC（宋体）、鸿蒙粗体、鸿蒙特粗。不提供无明确再分发许可的保时捷相关字体在线下载。
 - 中文 Dock（v1.4.0 起四页：刷新率、文件管理、终端、字体）、玻璃拟态薄纱卡片、动态六角雪花背景、按钮回弹与短暂流光反馈。
 - **v1.4.0 文件/终端**：底部四页 Dock 为「刷新率｜文件管理｜终端｜字体」。文件管理是全屏双栏：左栏固定内部存储，有 Root 时右栏根目录，无 Root 时右栏也内部存储；可进入目录/上级/切换栏/刷新。终端独立一页，可选 `.sh` 执行、实时看输出、停止、清屏和输入命令；Root 时脚本扫描整个根目录，支持「＋ 添加 .sh 脚本…」导入或新建。详见[1.4.0 记录](docs/evidence/2026-12-19-M332BF-v1.4.0-file-terminal.md)。
+- **v1.4.1**：`从文件管理选择…` 可把右栏定位 `/data/adb`，点 `.sh` →「设为当前脚本」/「运行」；测试脚本改名为 `扫描脚本.sh` 并排在扫描列表首位；刷新率页改名为「按应用暂停切档」「选择应用…」等直白文案。详见[1.4.1 记录](docs/evidence/2026-12-19-M332BF-v1.4.1-file-terminal-tweaks.md)。
 
 动态模式是 **APK 前台服务按触摸交互主动切换**，不是更改面板的 LTPO 硬件能力。v1.2.1 为抵抗小米的最近任务清理增加了 root shell 守护进程 `Keeper`（位于 `/data/local/tmp/xy-keep`，每秒轮询，会增加少量耗电）；这不是 Magisk 模块，也不随开机启动。锁屏、省电或发热时不自动取消固定档位；固定高刷仍会增加耗电和发热。v1.3.0 界面使用半透明薄纱玻璃卡片和会动的六角雪花背景；仍是绘制效果，不是真实的背景模糊。
 
 ## 安装包与签名
 
-- **正式签名版（推荐）：** [XiaoyingTools-1.3.3.apk](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.3.3/XiaoyingTools-1.3.3.apk) · [SHA256SUMS.txt](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.3.3/SHA256SUMS.txt) · [Release 页面](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)。APK SHA-256：`866a7e666baf7f28e0b8bf39e4a3b5b2c159dbfd4964be57a1f65d1c6f01141d`；签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256：`5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。这是以后覆盖更新必须保持的正式签名线，`versionName=1.3.3`、`versionCode=10`。从 `v1.3.2 / v1.3.1 / v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0` 可直接升级；上一版仍在 Releases 查看。
+- **正式签名版（推荐）：** [XiaoyingTools-1.4.1.apk](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.4.1/XiaoyingTools-1.4.1.apk) · [SHA256SUMS.txt](https://github.com/yingge-dev/xiaoying-tools/releases/download/v1.4.1/SHA256SUMS.txt) · [Release 页面](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.4.1)。APK SHA-256：`38b05f89ff14406fc1d15b17de6c5d0eb19da77ff23d6d865ad2c577a5aeb0df`；签名证书：`CN=Yingge, O=Xiaoying Tools, C=CN`，证书 SHA-256：`5b68eafd2e137f9887c11dbed7d51e25e75dbab213ba6a14724b6ae108b20a21`。这是以后覆盖更新必须保持的正式签名线，`versionName=1.4.1`、`versionCode=12`。从 `v1.4.0 / v1.3.3 / v1.3.2 / v1.3.1 / v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0` 可直接升级。
 - [`artifacts/XiaoyingTools-1.1-local-test.apk`](artifacts/XiaoyingTools-1.1-local-test.apk) 是上一轮留下的本机测试原包，未在本轮重写。SHA-256：`33f3cb893c7ebcb9f2e0019d9adbf76a2e84dc5f9538e8b4079e2f9585a49ae1`；可用 [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS) 核验。
 - 原测试包使用一枚临时本机证书（`CN=Xiaoying Local Test`），**对应私钥没有随交接提供**。它、CI 的 debug APK 与正式 1.1.1 的证书都不同，彼此不能覆盖安装。
 - 若要从原测试包切到其他签名版本：先**恢复已更换的主题字体**，保存需要的文件，再卸载旧测试包并全新安装。debug APK 只用于测试；长期更新必须使用固定的 release 签名，见 [`docs/RELEASING.md`](docs/RELEASING.md)。
@@ -107,7 +108,7 @@
 
 ## 发布与版本
 
-- 当前正式版本为 [`v1.3.3`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)，由固定发布密钥签名并已通过 Release 工作流验签；从 v1.3.2 / v1.3.1 / v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0 / v1.1.1 正式版可直接升级。后续正式版必须沿用该签名线并递增 `versionCode`。
+- 当前正式版本为 [`v1.4.1`](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.4.1)，由固定发布密钥签名并已通过 Release 工作流验签；从 v1.4.0 / v1.3.3 / v1.3.2 / v1.3.1 / v1.3.0 / v1.2.2 / v1.2.1 / v1.2.0 / v1.1.1 正式版可直接升级。后续正式版必须沿用该签名线并递增 `versionCode`。
 - 推送 `main` 或 PR 时运行 `Android CI`，只产出临时 debug 包。
 - 推送形如 `v1.2` 的标签（必须等于 `v` + `versionName`）会运行 `Release signed APK`，使用四个已配置的仓库 Secrets 构建、验签并创建 GitHub Release。
 - 签名密钥不进仓库。密钥生成、备份、GitHub Secrets、版本号和回滚步骤见 [`docs/RELEASING.md`](docs/RELEASING.md)。

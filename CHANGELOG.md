@@ -4,6 +4,8 @@
 
 ## 1.4.1 — 从文件管理选择 /data/adb 脚本、刷新率文案（2026-12-19）
 
+- **正式发布：** [小颖工具 v1.4.1](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.4.1)（`versionName=1.4.1`、`versionCode=12`）。[Release 工作流 run 50441413643](https://github.com/yingge-dev/xiaoying-tools/actions/runs/50441413643) 成功；`XiaoyingTools-1.4.1.apk`（117,968 字节）SHA-256 `38b05f89ff14406fc1d15b17de6c5d0eb19da77ff23d6d865ad2c577a5aeb0df`，与 `SHA256SUMS.txt` 一致；Android CI 50441260691 成功；已安装到 M332BF。
+
 - 测试创建的私有脚本改名为 `扫描脚本.sh`；扫描结果把应用私有 scripts 里的自建脚本排在前面。
 - `＋ 添加 .sh 脚本…` 菜单新增「从文件管理选择…」：有 Root 时自动切到文件管理并把右栏定位 `/data/adb`，点 `.sh` 后可选「设为当前脚本」或「运行」。无 Root 时在内部存储选择。这就是用软件自己的文件管理选根目录脚本，不依赖系统文件选择器进入 `/data/adb`。
 - 刷新率文案去绕口：应用例外 → 按应用暂停切档；管理额外例外 → 选择应用…；排除已识别的游戏 → 已识别的游戏自动暂停；弹窗标题 → 选择要暂停切档的应用；保存提示 → 已选择 N 个应用。
