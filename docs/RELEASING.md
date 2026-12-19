@@ -27,9 +27,9 @@ keytool -genkeypair -v \
   -keyalg RSA -keysize 3072 -validity 10000
 ```
 
-按提示设置两个不同的强密码并填写可识别的证书信息。随后：
+按提示设置一个强密码并填写可识别的证书信息。**JDK 使用 PKCS12 格式时只有一个密码**：`-keypass` 若填不同值会被忽略，Android/Gradle 的 `storePassword` 与 `keyPassword` 也要填同一个值。随后：
 
-- 把 `.jks`、store 密码、key 密码、别名各备份两份，放在只有所有者能访问的位置（如密码管理器 + 离线介质）。
+- 把 `.jks`、密钥库密码、别名各备份两份，放在只有所有者能访问的位置（如密码管理器 + 离线介质）。
 - 记录证书指纹供以后核对：`keytool -list -v -keystore xiaoying-release.jks -alias xiaoying`。
 - 确认 `git status` 不包含该文件；`.gitignore` 已忽略 `*.jks` / `*.keystore` / `*.p12` / `*.pass`，但不要只依赖忽略规则，不要把文件放进仓库目录。
 - 如果这是第一次建立正式签名线，请明确告诉用户：原测试包需卸载后重装，且要先把主题字体恢复。
@@ -45,7 +45,7 @@ keytool -genkeypair -v \
 | `ANDROID_KEYSTORE_BASE64` | `.jks` 文件的 base64 编码（不要带解释文字） |
 | `ANDROID_STORE_PASSWORD` | 密钥库密码 |
 | `ANDROID_KEY_ALIAS` | 密钥别名，例如 `xiaoying` |
-| `ANDROID_KEY_PASSWORD` | 密钥密码 |
+| `ANDROID_KEY_PASSWORD` | 密钥密码；PKCS12 下填与 `ANDROID_STORE_PASSWORD` 相同的值 |
 
 base64 示例（在安全终端里，输出文件不要入库）：
 
@@ -72,7 +72,7 @@ gh secret set ANDROID_STORE_PASSWORD
 gh secret set ANDROID_KEY_PASSWORD
 ```
 
-最后两条会隐藏输入密码（有些旧版 gh 提示方式不同，请按 `gh secret set --help`；也可以直接在网页填）。上传完删除临时的 `.b64` 文件。不要尝试在 Actions 日志打印 Secrets，GitHub 会遮蔽但也不要主动输出。
+最后两条会隐藏输入密码（有些旧版 gh 提示方式不同，请按 `gh secret set --help`；也可以直接在网页填）。两条都填同一个 PKCS12 密码；不要为了不同而另填一个 `keypass`。上传完删除临时的 `.b64` 文件。不要尝试在 Actions 日志打印 Secrets，GitHub 会遮蔽但也不要主动输出。
 
 Gradle 的本地对应环境变量是 `ANDROID_KEYSTORE_PATH`（指向本地临时解密出的文件）、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。Release 工作流会在 runner 临时目录把 base64 解码为 keystore，再通过 `GITHUB_ENV` 设置路径；该文件只在本次 runner 生命周期存在。四项缺任何一项，`app/build.gradle.kts` 会在配置阶段报错，工作流在构建前也会先检查 Secret。
 
@@ -109,9 +109,9 @@ Gradle 的本地对应环境变量是 `ANDROID_KEYSTORE_PATH`（指向本地临�
 
 ```powershell
 $env:ANDROID_KEYSTORE_PATH = 'C:\secure\xiaoying-release.jks'
-$env:ANDROID_STORE_PASSWORD = Read-Host 'Store password'
+$env:ANDROID_STORE_PASSWORD = Read-Host 'Keystore password'
 $env:ANDROID_KEY_ALIAS = 'xiaoying'
-$env:ANDROID_KEY_PASSWORD = Read-Host 'Key password'
+$env:ANDROID_KEY_PASSWORD = $env:ANDROID_STORE_PASSWORD
 .\gradlew.bat --no-daemon :app:assembleRelease
 apksigner.bat verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
 ```

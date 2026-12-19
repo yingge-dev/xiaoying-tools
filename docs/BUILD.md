@@ -130,6 +130,8 @@ ANDROID_KEY_ALIAS=xiaoying
 ANDROID_KEY_PASSWORD=...        # 仅放在受保护环境/CI Secret
 ```
 
+本项目用 PKCS12 密钥库：`ANDROID_STORE_PASSWORD` 与 `ANDROID_KEY_PASSWORD` 填同一个密码（JDK 的 PKCS12 不支持单独的 key 密码）。
+
 四项要么全部提供，要么全部不提供；缺项时 Gradle 配置阶段直接报错。四个变量齐全时 `app/build.gradle.kts` 自动创建 `release` 签名配置，`./gradlew :app:assembleRelease` 生成 `app/build/outputs/apk/release/app-release.apk`。
 
 GitHub 发布流程、密钥生成/备份和 Secrets 名称见 [`RELEASING.md`](RELEASING.md)。**不要把 `.jks`、密码、base64 版本或 `.env` 放到仓库、issue、日志或聊天截图中。**
