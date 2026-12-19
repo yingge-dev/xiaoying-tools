@@ -73,6 +73,7 @@ zip 解出的根目录为 `xiaoying-tools/`，共 25 个文件和目录条目；
 - 电话 App（com.android.contacts）在 11:20–11:28 共 12 次闪退；堆栈 `FontUtil.b` line18 对 `File.list()` 结果直接 `array-length`，目录 `/data/system/theme/fonts` 为 0771，contacts uid 10140 无读权限。`chmod 0755` 后电话能打开（首次引导弹窗）、进程 17112 存活、无新 FATAL，主题 hash 49c8…、刷新率 165/165 保持。
 - MimosaFramework/NeoHyper hooks 无 contacts/字体相关日志，可见开关均关，未动其设置；没有证据显示与闪退有关。
 - `Fonts.change()` 在 mv/cmp 后 `chmod 0755 /data/system/theme/fonts`。`versionName=1.3.3`、`versionCode=10`，候选 SHA-256 `f01349798993926f4c364c4490082eb3744e32c3dc7410a68e36cdf26fa34f0b`，19 JVM tests、lint 6旧 warning。已安装到手机验证。详见 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。
+- 正式 [v1.3.3 Release](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)（提交 `2708d1e` / tag `v1.3.3`）CI 50438457299 / Release 50438595424 成功，`XiaoyingTools-1.3.3.apk` 87,860 字节，SHA-256 `866a7e666baf7f28e0b8bf39e4a3b5b2c159dbfd4964be57a1f65d1c6f01141d`；已安装到手机，电话进程保持运行、字体目录 0755、字体/刷新率不变。
 
 ## 证据等级
 

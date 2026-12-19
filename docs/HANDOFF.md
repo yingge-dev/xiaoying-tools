@@ -4,7 +4,7 @@
 >
 > 公开仓库：<https://github.com/yingge-dev/xiaoying-tools>
 >
-> 当前正式发布：[小颖工具 v1.3.2](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.2)
+> 当前正式发布：[小颖工具 v1.3.3](https://github.com/yingge-dev/xiaoying-tools/releases/tag/v1.3.3)
 >
 > 本文回答“现在有什么、哪些证据是真的、哪些还不能宣称”。工作优先级在 [`ROADMAP.md`](ROADMAP.md)，验证步骤在 [`TESTING.md`](TESTING.md)，本轮真机明细在 [`evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md`](evidence/2026-12-19-M332BF-v1.3.3-dialer-font-permission.md)。
 
@@ -93,7 +93,7 @@
 - 电话 App（com.android.contacts，电话包）/ `FontUtil.b()` 读取 `/data/system/theme/fonts/` 的 `File.list()` 返回 null 后直接 `array-length` → NPE。目录是 0771 system:system，contacts uid 10140 无读权限。`chmod 0755` 后电话立即能打开（首次引导弹窗）；3秒后、安装新版后进程仍存活，无新 FATAL；主题 hash 49c8…、165/165 不变。
 - MimosaFramework = NeoHyper（com.neohyper.steeings / hook.neohyper.settings）的 Mimosa hooks；日志里无 font/contacts 相关记录，设置中可见“显示”开关均关（总开关“启用修改”开）。没有证据是它导致也没有动它。
 - `Fonts.change()` 在 mv/cmp 后增加 `chmod 0755 /data/system/theme/fonts`；`versionName=1.3.3`、`versionCode=10`，候选 hash `f01349798993926f4c364c4490082eb3744e32c3dc7410a68e36cdf26fa34f0b`；19 JVM tests、lint 6旧 warning。
-- 已安装 1.3.3 候选到手机，电话 App 仍可运行、权限 0755、字体 Porsche、SF 165/165。尚未验证重启后权限是否会被厂商重置。
+- 正式发布：tag `v1.3.3`（提交 `2708d1e`），CI run 50438457299 / Release run 50438595424 成功；`XiaoyingTools-1.3.3.apk` 87,860 字节，SHA-256 `866a7e666baf7f28e0b8bf39e4a3b5b2c159dbfd4964be57a1f65d1c6f01141d`，证书 `5b68…`，已安装到手机。电话 App 仍可运行、权限 0755、字体 Porsche、SF 165/165。尚未验证重启后权限是否会被厂商重置。
 
 ### 0.1 v1.3.2 字体排版修复（2026-12-19，已授权 M332BF）
 
@@ -196,7 +196,7 @@
 
 ## 设备状态与本地材料（本轮测试结束时）
 
-- 手机已安装 `cn.xiaoying.tools` 1.3.2 **正式 Release**（versionCode 9，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。**系统主题字体保持 Porsche（hash 49c8…），应用前备份同样为 49c8…；用户确认解锁后字体显示正常。** 字体页预览已切回 `Porsche-Sans-Ultra.ttf`，显示“当前系统主题字体就是这个字体 · 已应用”。本地字库 6 个标签（NotoSansSC[wght].ttf、Before-Porsche-HarmonyOS-Bold.ttf、Porsche-Sans-Ultra.ttf、超粗黑体、鸿蒙粗体、鸿蒙特粗；其中超粗黑体 OTF 本地文件仍只在预览、被拦截）。刷新率 fixed 165/165，服务/Keeper 正常。软重启后解锁由 BootReceiver 自动拉起 RateService 已实测。
+- 手机已安装 `cn.xiaoying.tools` 1.3.3 **正式 Release**（versionCode 10，root `pm install -r` 覆盖；数据、UID、Root 授权保持）。**系统主题字体保持 Porsche（hash 49c8…），应用前备份同样为 49c8…；字体页预览为 Porsche-Sans-Ultra.ttf 并显示“已应用”。** 电话 App 闪退已修：`/data/system/theme/fonts` 权限从 0771 改为 0755，com.android.contacts PID 17112 存活并可打开首次引导弹窗。刷新率 fixed 165/165，服务/Keeper 正常。本地字库 6 个标签，超粗黑体 OTF 被拦截。
 - 1.2.1 前临时测试过系统设置 `min_refresh_rate/peak_refresh_rate/is_smart_fps/miui_refresh_rate/user_refresh_rate` 全设 165：初次仍 active60，息屏/亮屏后变 120，说明原生设置不足以保持；已把 5 个设置恢复为原值（min 60.0、peak 165.0、smart 1、miui 120、user 120），未留在设备上。
 - 本轮安装迁移前 app data 备份在仓库外 `E:\deepseek\_toolchains\xiaoying\phone-backup-pre-1.2.0-appdata.tar`（含字体库/偏好，**不要提交**）；恢复时新 UID 为 10315。旧测试包仍保存在 `artifacts/`，未重写。
 - 正式密钥备份在仓库外 `C:\Users\Colorful\Documents\xiaoying-tools-signing`（`.p12`、明文 password 文件、PEM、README；目录仅用户/系统/管理员 ACL）。**所有者还未确认已把备份复制到离线介质；请继续提醒。** 不要读进输出、不要复制到仓库或聊天。
